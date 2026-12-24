@@ -1,0 +1,7 @@
+/.kiro/
+/.vscode/
+/Debug/
+.idea/
+.settings/
+/build/
+/Test_Framework/build/
