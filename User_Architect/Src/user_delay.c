@@ -3,7 +3,7 @@
 #include "../../Core/Inc/bsp.h"
 
 /* 私有变量 ------------------------------------------------------------------*/
-static TIM_HandleTypeDef user_tick_timer;
+static TIM_HandleTypeDef user_tick_timer;  /* 延时基准定时器句柄 */
 
 /* 扩展变量 ------------------------------------------------------------------*/
 uint32_t TimeFlag = 0;
@@ -18,6 +18,7 @@ uint32_t TimeFlag = 0;
 static inline void get_stable_time(uint32_t *start_flag, uint32_t *start_time) {
     *start_flag = TimeFlag;
     *start_time = __HAL_TIM_GET_COUNTER(&user_tick_timer);
+    // 若读取期间 TimeFlag 已更新则重读，保证标志与计数值一致
     while (*start_flag != TimeFlag) {
         *start_flag = TimeFlag;
         *start_time = __HAL_TIM_GET_COUNTER(&user_tick_timer);
@@ -33,7 +34,7 @@ static inline void get_stable_time(uint32_t *start_flag, uint32_t *start_time) {
 * @return 经过的时间（单位：0.1us）
 */
 static inline uint32_t calculate_elapsed_time(const uint32_t start_flag, const uint32_t start_time, const uint32_t current_flag, const uint32_t current_time) {
-    return (current_flag - start_flag) * 10000 + (current_time - start_time) * 5;
+    return (current_flag - start_flag) * 10000 + (current_time - start_time) * 5;  // 溢出周期换算为 0.1us
 }
 
 /* 函数体 --------------------------------------------------------------------*/

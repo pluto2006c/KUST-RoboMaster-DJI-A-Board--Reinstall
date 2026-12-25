@@ -57,10 +57,12 @@ uint8_t Newton_Solve(NEWTON_SOLVER* solver, const float* param, const float* x0)
 
         Newton_ComputeJacobian(solver);
 
+        // 复制雅可比矩阵，消元过程在局部矩阵 J 上进行
         for (uint8_t i = 0; i < solver->n * solver->n; i++)
             J[i] = solver->J[i];
 
         uint8_t singular = 0;
+        // 列主元高斯-约当消元，求解修正量 J * dx = -f
         for (uint8_t row = 0; row < solver->n; row++) {
             float max_val = 0.0f;
             uint8_t max_row = row;
@@ -73,7 +75,7 @@ uint8_t Newton_Solve(NEWTON_SOLVER* solver, const float* param, const float* x0)
             }
 
             if (max_val < 1e-12f) {
-                singular = 1;
+                singular = 1;   // 主元过小，矩阵奇异，迭代失败
                 break;
             }
 
@@ -108,6 +110,7 @@ uint8_t Newton_Solve(NEWTON_SOLVER* solver, const float* param, const float* x0)
         if (singular)
             break;
 
+        // 牛顿修正：消元后 f 即为增量 dx，x = x - dx
         for (uint8_t i = 0; i < solver->n; i++)
             solver->x[i] -= solver->f[i];
 

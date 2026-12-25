@@ -36,6 +36,11 @@ static float wrap_to_pi(float angle);
 
 /**
 * @brief 浮点数线性映射为无符号整数
+* @param x     待映射浮点数
+* @param x_min 映射范围下限
+* @param x_max 映射范围上限
+* @param bits  映射位宽
+* @return 映射后的无符号整数
 * @note  与电机驱动器内部的等比例转换保持一致
 */
 static uint16_t float_to_uint(float x, const float x_min, const float x_max, const uint8_t bits) {
@@ -48,6 +53,11 @@ static uint16_t float_to_uint(float x, const float x_min, const float x_max, con
 
 /**
 * @brief 无符号整数线性映射为浮点数
+* @param x     待映射无符号整数
+* @param x_min 映射范围下限
+* @param x_max 映射范围上限
+* @param bits  映射位宽
+* @return 映射后的浮点数
 */
 static float uint_to_float(const uint16_t x, const float x_min, const float x_max, const uint8_t bits) {
     const float span = x_max - x_min;
@@ -56,6 +66,8 @@ static float uint_to_float(const uint16_t x, const float x_min, const float x_ma
 
 /**
 * @brief 将角度归一化到 [-π, π]
+* @param angle 待归一化角度 单位：rad
+* @return 归一化后的角度 单位：rad
 */
 static float wrap_to_pi(float angle) {
     angle = fmodf(angle + DM_PI, DM_TWO_PI);
@@ -65,6 +77,9 @@ static float wrap_to_pi(float angle) {
 
 /**
 * @brief 控制模式对应的控制帧 ID
+* @param can_id 电机 CAN ID
+* @param mode   控制模式
+* @return 控制帧 ID (帧 ID = 模式偏移 + CAN ID)
 */
 static uint16_t dm_ctrl_id(const uint8_t can_id, const DM_Control_Mode mode) {
     switch (mode) {
@@ -77,6 +92,8 @@ static uint16_t dm_ctrl_id(const uint8_t can_id, const DM_Control_Mode mode) {
 
 /**
 * @brief 控制模式对应的模式寄存器值 (RID=10)
+* @param mode 控制模式
+* @return 模式寄存器值
 */
 static uint32_t dm_mode_reg_value(const DM_Control_Mode mode) {
     switch (mode) {
@@ -89,6 +106,8 @@ static uint32_t dm_mode_reg_value(const DM_Control_Mode mode) {
 
 /**
 * @brief 发送参数寄存器帧
+* @param motor 电机驱动结构体指针
+* @param frame 8 字节寄存器帧内容
 */
 static void dm_reg_send(DM_MOTOR_DRIVES *motor, const uint8_t *frame) {
     CAN_Send(motor->can, DM_MOTOR_REG_FRAME_ID, frame, 8);
@@ -96,6 +115,8 @@ static void dm_reg_send(DM_MOTOR_DRIVES *motor, const uint8_t *frame) {
 
 /**
 * @brief 命令帧序列的总帧数
+* @param seq 序列类型
+* @return 序列总帧数
 */
 static uint8_t dm_seq_len(const uint8_t seq) {
     switch (seq) {
@@ -108,6 +129,9 @@ static uint8_t dm_seq_len(const uint8_t seq) {
 
 /**
 * @brief 发送命令帧序列中的第 step 帧
+* @param motor 电机驱动结构体指针
+* @param seq   序列类型
+* @param step  序列内帧序号
 * @note  序列共用布局: 0~3=0xFD 广播 4=模式寄存器写 5~9=0xFC×5(仅使能序列)
 */
 static void dm_seq_send(DM_MOTOR_DRIVES *motor, const uint8_t seq, const uint8_t step) {
@@ -115,9 +139,10 @@ static void dm_seq_send(DM_MOTOR_DRIVES *motor, const uint8_t seq, const uint8_t
         uint8_t frame[8] = {0};
         frame[0] = motor->can_id & 0xFF;
         frame[1] = (motor->can_id >> 8) & 0xFF;
-        frame[2] = 0x55;
+        frame[2] = 0x55;              /* 0x55 = 写寄存器 */
         frame[3] = DM_REG_CTRL_MODE;
         const uint32_t value = dm_mode_reg_value(motor->control_mode);
+        /* 寄存器值小端拆分 */
         frame[4] = (uint8_t)(value >> 0);
         frame[5] = (uint8_t)(value >> 8);
         frame[6] = (uint8_t)(value >> 16);
@@ -135,6 +160,8 @@ static void dm_seq_send(DM_MOTOR_DRIVES *motor, const uint8_t seq, const uint8_t
 
 /**
 * @brief 启动命令帧序列 后续帧由 Execute 按 2ms 间隔发出 (非阻塞)
+* @param motor 电机驱动结构体指针
+* @param seq   序列类型
 */
 static void dm_seq_start(DM_MOTOR_DRIVES *motor, const uint8_t seq) {
     motor->seq = seq;
@@ -274,6 +301,12 @@ static void DM_Motor_Handle(void* user_can) {
             /* 上电: 多圈零点取单圈绝对角 再叠加偏移(度) */
             motor->total_angle = motor->pos + DEG_TO_RAD(motor->angle_offset);
             motor->angle_inited = 1;
+            /* 安全: 首帧把目标对齐当前位置 防止 target 初值 0 把电机拉向绝对零点
+               (绝对零点距上电位置任意 位置环会满力矩撞机械限位) */
+            motor->target = RAD_TO_DEG(motor->total_angle);
+            if (motor->controller != NULL) {
+                motor->controller->Set_Target(motor->controller, motor->target);
+            }
         } else {
             motor->total_angle += delta_angle;
         }
@@ -441,6 +474,7 @@ void DM_Motor_Execute(const CAN_DRIVES* can) {
 
 /**
 * @brief DM_Motor_Execute 的滴答定时器任务包装
+* @param user_can CAN 总线驱动结构体指针
 * @note  由 DM_Motor_Init 按总线自动注册
 */
 static void DM_Motor_ExecuteTask(void* user_can) {
@@ -451,6 +485,7 @@ static void DM_Motor_ExecuteTask(void* user_can) {
 
 /**
 * @brief 使能电机 (非阻塞)
+* @param motor 电机驱动结构体指针
 * @note  电机上电后默认失能 需使能后才能输出力矩
 *        启动帧序列: 0xFD 广播失能 → 写模式寄存器同步 control_mode → 0xFC ×5
 *        帧由 DM_Motor_Execute 按 2ms 间隔发出 会替换进行中的其他序列
@@ -462,6 +497,7 @@ void DM_Motor_Enable(DM_MOTOR_DRIVES *motor) {
 
 /**
 * @brief 失能电机 (非阻塞)
+* @param motor 电机驱动结构体指针
 * @note  向四种控制帧 ID 广播失能帧 无论电机当前处于哪种模式都能可靠失能
 *        会替换进行中的其他序列
 */
@@ -471,6 +507,7 @@ void DM_Motor_Disable(DM_MOTOR_DRIVES *motor) {
 
 /**
 * @brief 将当前位置设为零点
+* @param motor 电机驱动结构体指针
 * @note  执行后电机会复位内部位置为 0 多圈角度会自动重新跟踪
 */
 void DM_Motor_SetZero(DM_MOTOR_DRIVES *motor) {
@@ -504,8 +541,9 @@ void DM_Motor_WriteReg(DM_MOTOR_DRIVES *motor, const uint8_t reg_id, const uint3
     uint8_t frame[8] = {0};
     frame[0] = motor->can_id & 0xFF;
     frame[1] = (motor->can_id >> 8) & 0xFF;
-    frame[2] = 0x55;
+    frame[2] = 0x55;                  /* 0x55 = 写寄存器 */
     frame[3] = reg_id;
+    /* 寄存器值小端拆分 */
     frame[4] = (uint8_t)(value >> 0);
     frame[5] = (uint8_t)(value >> 8);
     frame[6] = (uint8_t)(value >> 16);
@@ -524,7 +562,7 @@ void DM_Motor_ReadReg(DM_MOTOR_DRIVES *motor, const uint8_t reg_id) {
     uint8_t frame[8] = {0};
     frame[0] = motor->can_id & 0xFF;
     frame[1] = (motor->can_id >> 8) & 0xFF;
-    frame[2] = 0x33;
+    frame[2] = 0x33;                  /* 0x33 = 读寄存器 */
     frame[3] = reg_id;
     motor->reg_reply_valid = 0;
     dm_reg_send(motor, frame);
@@ -532,13 +570,14 @@ void DM_Motor_ReadReg(DM_MOTOR_DRIVES *motor, const uint8_t reg_id) {
 
 /**
 * @brief 保存电机参数到 Flash
+* @param motor 电机驱动结构体指针
 * @note  保存后电机会复位
 */
 void DM_Motor_SaveFlash(DM_MOTOR_DRIVES *motor) {
     uint8_t frame[8] = {0};
     frame[0] = motor->can_id & 0xFF;
     frame[1] = (motor->can_id >> 8) & 0xFF;
-    frame[2] = 0xAA;
+    frame[2] = 0xAA;                  /* 0xAA = 保存到 Flash */
     frame[3] = 0x01;
     dm_reg_send(motor, frame);
 }

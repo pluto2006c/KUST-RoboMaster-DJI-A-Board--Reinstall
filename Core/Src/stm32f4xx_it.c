@@ -197,29 +197,44 @@ void PendSV_Handler(void)
   */
 void SysTick_Handler(void)
 {
+  DM_motor_left_angle  = DM_Motor_Get_Angle(&DM_motor_left) ;
+  DM_motor_right_angle = DM_Motor_Get_Angle(&DM_motor_right);
+
   /* USER CODE BEGIN SysTick_IRQn 0 */
-  /* 舵机控制已交给 SysTick 任务 my_servo_task（周期 1000ms）。
-     下面两段会把它彻底打乱，所以停用：
+  /* 台阶轮位置保持: 目标 186° (机构临界值 用户指定 停住)
+     从当前角以 1°/s 缓慢走到 186° 后保持
+     看门狗: >+380° 或 <-49° 冻结 */
+  {
+    static float tgt_r = 0.0f;
+    static uint8_t armed = 0, fault = 0;
+    const float cur_r = DM_Motor_Get_Angle(&DM_motor_right);
+    const float cur_l = DM_Motor_Get_Angle(&DM_motor_left);
 
-     1) my_servo_set_state(&user_my_servo, state) 每 50ms 把状态强制写回全局 state，
-        而 state 全工程只在 bsp.c 里初始化为 IDLE、没有任何地方更新过它，
-        于是状态机每 50ms 被打回 IDLE，永远走不出第一步。
+    /* 首帧反馈: 目标从当前位置起步 (防跳变) */
+    if (!armed && DM_motor_right.angle_inited) {
+      tgt_r = cur_r;
+      armed = 1;
+    }
 
-     2) servo_set_target_auto(&user_my_servo, 0.0f) 传的 dt = 0，
-        步长 = speed_limit * dt / 1000 恒为 0，即使状态对了也不会动。
-        （原来这里能编译通过，但一帧都走不动）
+    /* 看门狗 */
+    if (!fault && (cur_r > 380.0f || cur_r < -49.0f || cur_l > 380.0f || cur_l < -49.0f)) {
+      fault = 1;
+    }
 
-     需要按键/遥控触发一次转动时，在按键回调里调用：
-         servo_set_target_manual(&user_my_servo, 170.0f);
-     不要再在 1ms 中断里做 %50 / %500 判断 —— 和 SysTick 任务同时推进会变成双倍速。 */
-  // if (HAL_GetTick()%50 == 0) {
-  //   my_servo_set_state(&user_my_servo, state);
-  // }
-  // if (HAL_GetTick()%500 == 0) {
-  //    servo_set_target_auto(&user_my_servo, 0.0f);
-  //   //servo_set_target_manual(&user_my_servo, 170.0f);
-  // }
-
+    if (armed && !fault && DM_motor_right.angle_inited) {
+      /* 双向缓速走到 186° 保持 */
+      const float goal = 186.0f;
+      if (tgt_r < goal - 0.002f) {
+        tgt_r += 0.001f;
+        if (tgt_r > goal) tgt_r = goal;
+        DM_Motor_Set_State(&DM_motor_right, tgt_r);
+      } else if (tgt_r > goal + 0.002f) {
+        tgt_r -= 0.001f;
+        if (tgt_r < goal) tgt_r = goal;
+        DM_Motor_Set_State(&DM_motor_right, tgt_r);
+      }
+    }
+  }
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();
   /* USER CODE BEGIN SysTick_IRQn 1 */

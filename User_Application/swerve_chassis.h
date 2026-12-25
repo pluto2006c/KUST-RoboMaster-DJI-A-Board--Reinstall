@@ -24,21 +24,21 @@ typedef struct {
 
 // 舵轮底盘状态
 typedef struct {
-    float vx_target;
-    float vy_target;
-    float omega_target;
-    float vx_current;
-    float vy_current;
-    float omega_current;
+    float vx_target;           /* 目标前后速度 (m/s)，向前为正 */
+    float vy_target;           /* 目标左右速度 (m/s)，向左为正 */
+    float omega_target;        /* 目标自转角速度 (rad/s)，逆时针为正 */
+    float vx_current;          /* 实际前后速度 (m/s)，由逆向运动学解算 */
+    float vy_current;          /* 实际左右速度 (m/s) */
+    float omega_current;       /* 实际自转角速度 (rad/s) */
     float wheelbase_radius;    // 轮子到底盘中心的距离 (m)
     float wheel_radius;        // 轮子的半径 (m)
     float ratio;               // 轮电机减速比
     float total_power_limit;   // 底盘总功率上限 (W)
     float remaining_power;     // 当前剩余可分配给轮电机的功率 (W)
-    SwerveWheel wheel_fl;
-    SwerveWheel wheel_fr;
-    SwerveWheel wheel_rl;
-    SwerveWheel wheel_rr;
+    SwerveWheel wheel_fl;      /* 左前舵轮 */
+    SwerveWheel wheel_fr;      /* 右前舵轮 */
+    SwerveWheel wheel_rl;      /* 左后舵轮 */
+    SwerveWheel wheel_rr;      /* 右后舵轮 */
 } SwerveChassisState;
 
 /* 函数声明 ------------------------------------------------------------------*/

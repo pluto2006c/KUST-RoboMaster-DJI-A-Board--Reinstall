@@ -8,25 +8,31 @@
 #include "../User_Drives/user_dji_bus.h"
 
 /* 类型定义 ------------------------------------------------------------------*/
+/**
+* @brief 舵机动作状态枚举
+*/
 typedef enum {
-    IDLE = 0,
-    UPWARD,
-    RESTORE
+    IDLE = 0,  /* 空闲：保持当前角度 */
+    UPWARD,    /* 向上转动：朝目标角度步进 */
+    RESTORE    /* 回退：直接回到起点角度 */
 } MY_SERVO_STATE;
 
+/**
+* @brief 舵机驱动结构体
+*/
 typedef struct {
-    MY_SERVO_STATE servo_state;
-    SysTick_Task  *task;
+    MY_SERVO_STATE servo_state;  /* 当前动作状态 */
+    SysTick_Task  *task;         /* 周期任务 */
     DBUS_DRIVES   *dbus;          /* 遥控器数据源，用于左右拨杆档位判断 */
-    PWM_DRIVES     my_pwm;
-    uint16_t       channel;
-    uint32_t       clock;
-    uint16_t       pulse;
-    float          current_angle;
-    float          target_angle;
-    float          home_angle;
-    float          speed_limit;
-    uint16_t       wait_ms;
+    PWM_DRIVES     my_pwm;       /* 舵机 PWM 驱动 */
+    uint16_t       channel;      /* PWM 通道 */
+    uint32_t       clock;        /* 定时器时钟频率 (Hz) */
+    uint16_t       pulse;        /* 当前输出脉宽 单位：us */
+    float          current_angle;/* 当前角度 单位：度 */
+    float          target_angle; /* 目标角度 单位：度 */
+    float          home_angle;   /* 回退起点角度（上电角度） 单位：度 */
+    float          speed_limit;  /* 转动速度上限 单位：度/秒 */
+    uint16_t       wait_ms;      /* 状态停留计时 单位：ms */
     uint16_t       manual_elapsed_ms; /* 0-0 手动档累计时间，保持 0.3s 一步 */
     uint16_t       auto_elapsed_ms;   /* 2 档自动累计时间，保持 1s 一步 */
 } MY_SERVO_DRIVES;

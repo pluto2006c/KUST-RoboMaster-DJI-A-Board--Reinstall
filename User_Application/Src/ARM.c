@@ -107,6 +107,8 @@ void ARM_Handler(void *arg) {
 
 /**
 * @brief 按关节编号取关节指针
+* @param arm   机械臂驱动结构体指针
+* @param joint 关节编号
 * @return 关节指针，编号非法返回 NULL
 */
 static ARM_JOINT_DRIVE *arm_joint(ARM_DRIVE *arm, const ARM_JOINT joint) {
@@ -257,6 +259,11 @@ static uint8_t arm_joint_velocity(ARM_JOINT_DRIVE *joint, const int16_t rc, cons
 
 /**
 * @brief 初始化单个关节
+* @param joint      关节驱动结构体指针
+* @param htim       舵机 PWM 定时器句柄
+* @param channel    PWM 通道
+* @param clock      定时器时钟频率 (Hz)
+* @param rc_channel 映射的遥控器通道
 */
 static void arm_joint_init(ARM_JOINT_DRIVE *joint, TIM_HandleTypeDef *htim,
                            const uint32_t channel, const uint32_t clock, const ARM_RC_CHANNEL rc_channel) {
@@ -281,6 +288,10 @@ static void arm_joint_init(ARM_JOINT_DRIVE *joint, TIM_HandleTypeDef *htim,
 
 /**
 * @brief 推进一个关节一个控制周期
+* @param joint            关节驱动结构体指针
+* @param dbus             遥控器驱动结构体指针
+* @param dt_s             控制周期 单位：秒
+* @param is_return_to_mid 是否处于回最低位流程
 * @return 1 正在运动（需要继续刷新输出），0 已停住/未动
 */
 static uint8_t arm_joint_update(ARM_JOINT_DRIVE *joint, const DBUS_DRIVES *dbus,
@@ -305,6 +316,9 @@ static uint8_t arm_joint_update(ARM_JOINT_DRIVE *joint, const DBUS_DRIVES *dbus,
 
 /**
 * @brief 按遥控器数据刷新单个关节的目标角度（仅位置模式）
+* @param joint 关节驱动结构体指针
+* @param dbus  遥控器驱动结构体指针
+* @param dt_s  控制周期 单位：秒
 */
 static void arm_rc_update_joint(ARM_JOINT_DRIVE *joint, const DBUS_DRIVES *dbus, const float dt_s) {
     if (joint->mode != ARM_MODE_POSITION) return;
@@ -321,6 +335,8 @@ static void arm_rc_update_joint(ARM_JOINT_DRIVE *joint, const DBUS_DRIVES *dbus,
 
 /**
 * @brief 让单个关节朝目标角度运动（速度模式直接设角并停转）
+* @param joint  关节驱动结构体指针
+* @param target 目标角度 单位：度
 */
 static void arm_joint_move_to(ARM_JOINT_DRIVE *joint, const float target) {
     joint->angle_target = target;

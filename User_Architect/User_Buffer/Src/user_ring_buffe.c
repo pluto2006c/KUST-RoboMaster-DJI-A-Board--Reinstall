@@ -44,7 +44,7 @@ static uint16_t RingBuffer_GetRemain(const RING_BUFFER *buffer) {
 * @return 未处理的数据长度
 */
 uint16_t RingBuffer_GetLength(const RING_BUFFER *buffer) {
-    return (buffer->write_index + RING_BUFFER_SIZE - buffer->read_index) % RING_BUFFER_SIZE;
+    return (buffer->write_index + RING_BUFFER_SIZE - buffer->read_index) % RING_BUFFER_SIZE;  // 写读指针差值取模，处理回绕
 }
 
 
@@ -57,6 +57,7 @@ uint16_t RingBuffer_GetLength(const RING_BUFFER *buffer) {
 */
 uint16_t RingBuffer_Put(RING_BUFFER *buffer, const uint8_t *data, const uint16_t length) {
     if (RingBuffer_GetRemain(buffer) < length) {
+        // 空间不足时丢弃最旧数据
         const uint16_t overflow = length - RingBuffer_GetRemain(buffer);
         RingBuffer_AddReadIndex(buffer, overflow);
     }
@@ -68,6 +69,7 @@ uint16_t RingBuffer_Put(RING_BUFFER *buffer, const uint8_t *data, const uint16_t
     } else {
         const uint16_t first_len = RING_BUFFER_SIZE - buffer->write_index;
         
+        // 写指针回绕：先写到缓冲区末尾，剩余写到开头
         memcpy(buffer->buffer + buffer->write_index, data, first_len);
         memcpy(buffer->buffer, data + first_len, length - first_len);
         buffer->write_index = length - first_len;
@@ -112,12 +114,14 @@ uint16_t RingBuffer_GetWith_H_T(RING_BUFFER *buffer, uint8_t *data, const char *
 
                 const uint16_t frame_len = tail_index + tail_len;
 
+                // 逻辑索引映射回物理索引
                 if (read_index >= RING_BUFFER_SIZE)
                     read_index = read_index - RING_BUFFER_SIZE;
 
                 if (read_index + frame_len <= RING_BUFFER_SIZE)
                     memcpy(data, buffer->buffer + read_index, frame_len);
                 else {
+                    // 帧数据回绕：先拷到末尾，剩余从开头拷贝
                     const uint16_t first_len = RING_BUFFER_SIZE - read_index;
 
                     memcpy(data, buffer->buffer + read_index, first_len);
@@ -169,6 +173,7 @@ uint16_t RingBuffer_GetWith_HT_Len(RING_BUFFER *buffer, uint8_t *data, const cha
         if (!tail_match)
             continue;
 
+        // 逻辑索引映射回物理索引
         uint16_t real_read_index = read_index;
         if (real_read_index >= RING_BUFFER_SIZE)
             real_read_index = real_read_index - RING_BUFFER_SIZE;
@@ -176,6 +181,7 @@ uint16_t RingBuffer_GetWith_HT_Len(RING_BUFFER *buffer, uint8_t *data, const cha
         if (real_read_index + len <= RING_BUFFER_SIZE)
             memcpy(data, buffer->buffer + real_read_index, len);
         else {
+            // 帧数据回绕：先拷到末尾，剩余从开头拷贝
             const uint16_t first_len = RING_BUFFER_SIZE - real_read_index;
 
             memcpy(data, buffer->buffer + real_read_index, first_len);
@@ -213,12 +219,14 @@ uint16_t RingBuffer_GetWith_H_Len(RING_BUFFER *buffer, uint8_t *data, const char
             if (!head_match)
                 continue;
 
+            // 逻辑索引映射回物理索引
             if (read_index >= RING_BUFFER_SIZE)
                 read_index = read_index - RING_BUFFER_SIZE;
 
             if (read_index + len <= RING_BUFFER_SIZE)
                 memcpy(data, buffer->buffer + read_index, len);
             else {
+                // 帧数据回绕：先拷到末尾，剩余从开头拷贝
                 const uint16_t first_len = RING_BUFFER_SIZE - read_index;
 
                 memcpy(data, buffer->buffer + read_index, first_len);
@@ -249,6 +257,7 @@ uint16_t RingBuffer_GetWith_Len(RING_BUFFER *buffer, uint8_t *data, const uint16
         if (buffer->read_index + len <= RING_BUFFER_SIZE)
             memcpy(data, buffer->buffer + buffer->read_index, len);
         else {
+            // 帧数据回绕：先拷到末尾，剩余从开头拷贝
             const uint16_t first_len = RING_BUFFER_SIZE - buffer->read_index;
 
             memcpy(data, buffer->buffer + buffer->read_index, first_len);
@@ -295,12 +304,14 @@ uint16_t RingBuffer_GetWith_H_H(RING_BUFFER *buffer, uint8_t *data, const char *
 
                 const uint16_t frame_len = next_head_index;
 
+                // 逻辑索引映射回物理索引
                 if (read_index >= RING_BUFFER_SIZE)
                     read_index = read_index - RING_BUFFER_SIZE;
 
                 if (read_index + frame_len <= RING_BUFFER_SIZE)
                     memcpy(data, buffer->buffer + read_index, frame_len);
                 else {
+                    // 帧数据回绕：先拷到末尾，剩余从开头拷贝
                     const uint16_t first_len = RING_BUFFER_SIZE - read_index;
 
                     memcpy(data, buffer->buffer + read_index, first_len);

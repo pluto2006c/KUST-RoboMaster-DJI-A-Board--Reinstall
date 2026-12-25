@@ -42,18 +42,18 @@ static void STP23_Handle(void* user_uart) {
         if (stp23->uart->huart != uart->huart)
             continue;
 
-        const uint8_t Head[3] = {0x54, 0x2C, 0x00};
+        const uint8_t Head[3] = {0x54, 0x2C, 0x00};   /* 数据帧头 */
         if (UART_GetDataWithHLen(stp23->uart, stp23->rx_buffer, (char*)&Head[0],STP23_DATA_FRAME_LEN)) {
             CODEC codec = {0};
             Codec_Init(&codec, stp23->rx_buffer, Little_Endian);
-            Codec_Decode_Skip(&codec, 16);
-            stp23->temperature = Codec_Decode_Unsigned(&codec, 16);
-            Codec_Decode_Skip(&codec, 16);
+            Codec_Decode_Skip(&codec, 16);   /* 跳过帧头 2 字节 */
+            stp23->temperature = Codec_Decode_Unsigned(&codec, 16);   /* 16 位温度原始值 */
+            Codec_Decode_Skip(&codec, 16);   /* 跳过后续 2 字节保留字段 */
 
             float distance = 0.0f;
-            for (uint8_t i = 0; i < 12; i++) {
+            for (uint8_t i = 0; i < 12; i++) {   /* 逐点解析：每点 16 位距离 + 8 位附加数据 */
                 stp23->raw_distance[i] = Codec_Decode_Unsigned(&codec, 16);
-                distance += (float)stp23->raw_distance[i] / 12.0f;
+                distance += (float)stp23->raw_distance[i] / 12.0f;   /* 12 点累加求平均 */
                 Codec_Decode_Skip(&codec, 8);
             }
 

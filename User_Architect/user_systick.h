@@ -8,18 +8,30 @@
 #include "../../Core/Inc/bsp_config.h"
 
 /* 类型定义 ------------------------------------------------------------------*/
+/**
+* @brief SysTick 回调函数类型
+*/
 typedef void (*SysTick_Callback)(void *arg);
 
+/**
+* @brief 任务模式枚举
+*/
 typedef enum {
     Task_ONCE,      // 单次任务
     Task_REPEAT     // 重复任务
 } TaskMode;
 
+/**
+* @brief 任务状态枚举
+*/
 typedef enum {
     Task_STOPPED,   // 已停止
     Task_RUNNING    // 运行中
 } TaskState;
 
+/**
+* @brief SysTick 任务结构体
+*/
 typedef struct {
     SysTick_Callback callback;  // 回调函数
     volatile void *arg;         // 回调参数

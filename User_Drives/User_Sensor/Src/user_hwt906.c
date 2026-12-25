@@ -41,7 +41,7 @@ void HWT906_Init(HWT906_DRIVES* user_hwt906, UART_DRIVES* user_uart) {
 static char HWT906_GetSumCrc(HWT906_FRAME_TYPE type, const uint8_t* data, uint8_t len) {
     char sum = 0;
     for (uint8_t i = 0; i < len; i++) {
-        sum += data[i];
+        sum += data[i];   /* 校验和 = 前 len 字节累加和（截断到 8 位） */
     }
     return sum;
 }
@@ -76,7 +76,7 @@ static void HWT906_Handle(void* user_uart){
             case HWT906_ACCELERATION: {
                 CODEC codec = {0};
                 Codec_Init(&codec, buf, Little_Endian);
-                Codec_Decode_Skip(&codec, 16);
+                Codec_Decode_Skip(&codec, 16);   /* 跳过帧头 0x55 与类型字节 */
                 hwt906->user_acceleration.acceleration_x = (short)Codec_Decode_Signed(&codec, 16);
                 hwt906->user_acceleration.acceleration_y = (short)Codec_Decode_Signed(&codec, 16);
                 hwt906->user_acceleration.acceleration_z = (short)Codec_Decode_Signed(&codec, 16);
@@ -87,7 +87,7 @@ static void HWT906_Handle(void* user_uart){
             case HWT906_ANGULAR_VELOCITY: {
                 CODEC codec = {0};
                 Codec_Init(&codec, buf, Little_Endian);
-                Codec_Decode_Skip(&codec, 16);
+                Codec_Decode_Skip(&codec, 16);   /* 跳过帧头 0x55 与类型字节 */
                 hwt906->user_angular_velocity.angular_velocity_x = (short)Codec_Decode_Signed(&codec, 16);
                 hwt906->user_angular_velocity.angular_velocity_y = (short)Codec_Decode_Signed(&codec, 16);
                 hwt906->user_angular_velocity.angular_velocity_z = (short)Codec_Decode_Signed(&codec, 16);
@@ -98,8 +98,8 @@ static void HWT906_Handle(void* user_uart){
             case HWT906_ANGLE: {
                 CODEC codec = {0};
                 Codec_Init(&codec, buf, Little_Endian);
-                Codec_Decode_Skip(&codec, 16);
-                hwt906->user_angle.angle_x = (float)Codec_Decode_Unsigned(&codec, 16) / 32768.0f * 180.0f;
+                Codec_Decode_Skip(&codec, 16);   /* 跳过帧头 0x55 与类型字节 */
+                hwt906->user_angle.angle_x = (float)Codec_Decode_Unsigned(&codec, 16) / 32768.0f * 180.0f;   /* 换算：原始值 / 32768 * 180 度 */
                 hwt906->user_angle.angle_y = (float)Codec_Decode_Unsigned(&codec, 16) / 32768.0f * 180.0f;
                 hwt906->user_angle.angle_z = (float)Codec_Decode_Unsigned(&codec, 16) / 32768.0f * 180.0f;
                 hwt906->user_angle.version = (short)Codec_Decode_Unsigned(&codec, 16);

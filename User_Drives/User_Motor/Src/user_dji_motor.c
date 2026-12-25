@@ -5,7 +5,7 @@
 #include "../user_dji_motor.h"
 
 /* 私有变量 ------------------------------------------------------------------*/
-#define BUS_VOLTAGE 24.0f
+#define BUS_VOLTAGE 24.0f  /* 母线电压 单位：V 用于功率限幅换算电流 */
 static DJI_MOTOR_DRIVES* motor_drives[DJI_MOTOR_NUM];
 static uint8_t motor_num = 0;
 
@@ -73,6 +73,7 @@ void DJI_Motor_Init(DJI_MOTOR_DRIVES *user_motor, CAN_DRIVES* user_can, const ui
             break;
     }
 
+    /* 同一 CAN 总线只注册一次接收回调与周期任务，避免重复回调 */
     uint8_t is_callback_register = 0;
     for (uint8_t motor_index = 0; motor_index < motor_num; motor_index++) {
         const DJI_MOTOR_DRIVES *motor = motor_drives[motor_index];
@@ -110,6 +111,7 @@ static void DJI_Motor_Handle(void* user_can) {
         const uint16_t last_rotor_angle = motor->rotor_angle;
 
         const uint8_t *data = can->rx_msg.Data;
+        /* 反馈帧字节拼接：高字节在前，组合为 16 位反馈量 */
         motor->rotor_angle    = (uint16_t)(data[0] << 8 | data[1]);
         motor->rotor_speed    = (int16_t) (data[2] << 8 | data[3]);
         motor->torque_current = (int16_t) (data[4] << 8 | data[5]);
@@ -117,6 +119,7 @@ static void DJI_Motor_Handle(void* user_can) {
 
         int32_t delta_angle = motor->rotor_angle - last_rotor_angle;
         
+        /* 编码器过零点回绕修正：单圈 8191 个脉冲，跳变超过半圈视为反向回绕 */
         if (delta_angle >= 4096) {
             delta_angle -= 8191;
         } else if (delta_angle <= -4096) {
@@ -148,6 +151,7 @@ static void DJI_Motor_Handle(void* user_can) {
                 break;
             }
             case Servo_angle: {
+                /* 目标角度与当前单圈角度作差，折算到 (-180, 180] 取最短路径 */
                 float error =  motor->target - (float)motor->rotor_angle / 8191.0f * 360.0f;
 
                 if (error > 180.0f)
@@ -178,6 +182,7 @@ static void DJI_Motor_Execute(void* user_can) {
     uint8_t GM6020_control_id_2_frame[8] = {0};
     uint8_t C6x0_control_id_1_frame[8] = {0};
     uint8_t C6x0_control_id_2_frame[8] = {0};
+    /* sign 标志：该控制帧中是否有电机数据需要发送 */
     uint8_t GM6020_control_id_1_sign = 0;
     uint8_t GM6020_control_id_2_sign = 0;
     uint8_t C6x0_control_id_1_sign = 0;
@@ -196,10 +201,12 @@ static void DJI_Motor_Execute(void* user_can) {
             current_target = (int16_t)motor->controller->Get_Output(motor->controller);
         }
 
+        /* 功率限幅换算电流：P / U / 3 相得单相电流，再按 16384 对应 3000mA 标幺 */
         const int16_t current_limit = (int16_t)(motor->power_limit / BUS_VOLTAGE / 3.0f * 16384.0f);
         if (current_target > current_limit)  current_target = (int16_t) current_limit;
         if (current_target < -current_limit) current_target = (int16_t)-current_limit;
 
+        /* 按控制帧 ID 填入对应字节槽：每台电机占 2 字节，高字节在前 */
         switch (motor->ctrl_id) {
             case GM6020_CURRENT_CONTROL_ID_1:
                 GM6020_control_id_1_frame[2 * motor->id - 2] = (uint8_t)(current_target >> 8);
@@ -279,7 +286,9 @@ void DJI_Motor_Set_Power_Limit(void* motor, const float power_limit) {
  */
 void DJI_Motor_Set_Rotor_Angle_Offset(void* motor, const float angle) {
     DJI_MOTOR_DRIVES* dji_motor = (DJI_MOTOR_DRIVES*)motor;
+    /* 角度单位换算：度 → 编码器脉冲数 */
     const int16_t rotor_angle_offset = (int16_t)(angle / 360.0f * 8191.0f);
+    /* 偏移量变化需同步补偿多圈角度，保证实际角度连续 */
     dji_motor->total_angle += rotor_angle_offset - dji_motor->rotor_angle_offset;
     dji_motor->rotor_angle_offset = rotor_angle_offset;
 }
@@ -311,6 +320,7 @@ float DJI_Motor_Get_Speed(void* motor) {
 */
 float DJI_Motor_Get_Angle(void* motor) {
     const DJI_MOTOR_DRIVES* dji_motor = (DJI_MOTOR_DRIVES*)motor;
+    /* 脉冲数 → 度 */
     return (float)dji_motor->total_angle / 8191.0f * 360.0f;
 }
 
@@ -321,6 +331,7 @@ float DJI_Motor_Get_Angle(void* motor) {
 */
 float DJI_Motor_Get_Current(void* motor) {
     const DJI_MOTOR_DRIVES* dji_motor = (DJI_MOTOR_DRIVES*)motor;
+    /* 标幺值 → mA：16384 对应 3000mA */
     return (float)dji_motor->torque_current / 16384.0f * 3000.0f;
 }
 

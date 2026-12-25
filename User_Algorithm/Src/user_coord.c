@@ -465,6 +465,7 @@ void Quaternion_ToEuler(const Quaternion* quat, EulerAngles* euler) {
     
     const float sinp = 2.0f * (quat->w * quat->y - quat->z * quat->x);
     if (fabsf(sinp) >= 1.0f) {
+        // 万向锁：俯仰角取 ±90°
         euler->pitch = copysignf(90.0f, sinp);
     } else {
         euler->pitch = Math_Rad2Deg(asinf(sinp));
@@ -551,6 +552,7 @@ void Quaternion_Slerp(const Quaternion* q1, const Quaternion* q2, float t, Quate
     
     Quaternion q2_copy = *q2;
     if (dot < 0.0f) {
+        // 取最短路径，取反 q2 避免绕远路插值
         q2_copy.w = -q2_copy.w;
         q2_copy.x = -q2_copy.x;
         q2_copy.y = -q2_copy.y;
@@ -559,6 +561,7 @@ void Quaternion_Slerp(const Quaternion* q1, const Quaternion* q2, float t, Quate
     }
     
     if (dot > 0.9995f) {
+        // 近共线时退化为线性插值，避免 sin(theta) 趋近 0
         result->w = q1->w + t * (q2_copy.w - q1->w);
         result->x = q1->x + t * (q2_copy.x - q1->x);
         result->y = q1->y + t * (q2_copy.y - q1->y);
@@ -737,6 +740,7 @@ void EulerAngles_FromRotationMatrix(const RotationMatrix* matrix, EulerAngles* e
         euler->yaw = Math_Rad2Deg(atan2f(matrix->m[1][0], matrix->m[0][0]));
         euler->roll = Math_Rad2Deg(atan2f(matrix->m[2][1], matrix->m[2][2]));
     } else {
+        // 万向锁区域：令 roll = 0，仅解算 yaw
         euler->yaw = Math_Rad2Deg(atan2f(-matrix->m[0][1], matrix->m[1][1]));
         euler->roll = 0.0f;
     }

@@ -16,6 +16,7 @@ static uint8_t dbus_buf[DBUS_BUF_LEN];
 * @brief 遥控器数据解析函数
 */
 static void rc_callback_handler(void) {
+    /* 通道数据 11 位拼接：各通道低位在前，减去 1024 得 -660 ~ 660 居中值 */
     dbus_drive->ch0  = (int16_t)(((dbus_buf[0]  >> 0 | dbus_buf[1]  << 8) & 0x07FF) - 1024);
     dbus_drive->ch1  = (int16_t)(((dbus_buf[1]  >> 3 | dbus_buf[2]  << 5) & 0x07FF) - 1024);
     dbus_drive->ch2  = (int16_t)(((dbus_buf[2]  >> 6 | dbus_buf[3]  << 2  | dbus_buf[4] << 10) & 0x07FF) - 1024);
@@ -24,6 +25,7 @@ static void rc_callback_handler(void) {
     /* 第 16~17 字节：左上拨轮原始值 364~1684，减去 1024 得 -660 ~ 660 居中值 */
     dbus_drive->roll = (int16_t)(((dbus_buf[16] >> 0 | dbus_buf[17] << 8) & 0x07FF) - 1024);
 
+    /* 第 5 字节高 4 位：sw1 在 3~2 位，sw2 在 1~0 位 */
     dbus_drive->sw1  = ((dbus_buf[5] >> 4) & 0x000C) >> 2;
     dbus_drive->sw2  = ((dbus_buf[5] >> 4) & 0x0003) >> 0;
 

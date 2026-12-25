@@ -34,7 +34,7 @@ void Codec_Init(CODEC *codec, uint8_t *ptr, const Byte_Order byte_order) {
     codec->ptr = ptr;
     codec->byte_order = byte_order;
     codec->byte_index = 0;
-    codec->bit_index = 7;
+    codec->bit_index = 7;  /* 从字节最高位 MSB 开始存取 */
 }
 
 /**
@@ -46,6 +46,7 @@ void Codec_Decode_Skip(CODEC *codec, const uint8_t bitwidth) {
     uint8_t bits_remaining = bitwidth;
     while (bits_remaining > 0) {
         bits_remaining--;
+        // 位索引减到 0 后回绕到下一字节的最高位
         if (codec->bit_index == 0) {
             codec->bit_index = 7;
             codec->byte_index++;
@@ -68,10 +69,12 @@ uint32_t Codec_Decode_Unsigned(CODEC *codec, const uint8_t bitwidth) {
         const uint8_t bits_available_in_byte = codec->bit_index + 1;
         const uint8_t bits_to_read = MIN(bits_remaining, bits_available_in_byte);
 
+        // 从当前字节中取出本次要读取的位段
         const uint8_t mask = get_mask(bits_to_read);
         const uint32_t bits_decoded = (uint32_t) (codec->ptr[codec->byte_index] >> (bits_available_in_byte - bits_to_read)) & mask;
 
 
+        // 大端：高位先拼入结果；小端：低位先拼入结果
         if (codec->byte_order == Big_Endian) {
             result = (result << bits_to_read) | bits_decoded;
         } else {
@@ -80,6 +83,7 @@ uint32_t Codec_Decode_Unsigned(CODEC *codec, const uint8_t bitwidth) {
 
         bits_remaining  -= bits_to_read;
 
+        // 本字节剩余位已读完则进入下一字节
         if (codec->bit_index + 1 == bits_to_read) {
             codec->bit_index = 7;
             codec->byte_index++;
@@ -104,6 +108,7 @@ int32_t Codec_Decode_Signed(CODEC *codec, const uint8_t bitwidth) {
 
     const uint32_t sign_bit = 1U << (bitwidth - 1);
     if (unsigned_value & sign_bit) {
+        // 负数：将符号位扩展到 32 位
         const uint32_t sign_extend_mask = ~ get_mask(bitwidth);
         return (int32_t)(unsigned_value | sign_extend_mask);
     } else {
@@ -124,6 +129,7 @@ void Codec_Encode_Unsigned(CODEC *codec, uint32_t value, const uint8_t bitwidth)
         const uint8_t bits_available_in_byte = codec->bit_index + 1;
         const uint8_t bits_to_write = MIN(bits_remaining, bits_available_in_byte);
 
+        // 按字节序取出本次要写入的位段
         uint8_t bits_to_encode;
         if (codec->byte_order == Big_Endian) {
             bits_to_encode = (value >> (bits_remaining - bits_to_write)) & get_mask(bits_to_write);
@@ -131,7 +137,7 @@ void Codec_Encode_Unsigned(CODEC *codec, uint32_t value, const uint8_t bitwidth)
             bits_to_encode = (value >> (bitwidth - bits_remaining)) & get_mask(bits_to_write);
         }
 
-        codec->ptr[codec->byte_index] |= bits_to_encode << (codec->bit_index - bits_to_write + 1);
+        codec->ptr[codec->byte_index] |= bits_to_encode << (codec->bit_index - bits_to_write + 1);  // 左对齐写入当前字节剩余高位
 
         bits_remaining -= bits_to_write;
 

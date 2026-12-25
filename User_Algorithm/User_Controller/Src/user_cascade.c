@@ -9,6 +9,7 @@
 * @param cascade           串级控制器结构体指针
 * @param outer_controller  外环控制器指针
 * @param inner_controller  内环控制器指针
+* @param max_out           最大输出限幅
 */
 void Cascade_Controller_Init(Cascade_Controller *cascade,
                              CONTROLLER_INTERFACE* outer_controller,

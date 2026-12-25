@@ -4,6 +4,13 @@
 
 /* 私有函数 ------------------------------------------------------------------*/
 
+/**
+* @brief 浮点数限幅并四舍五入到无符号 16 位整数
+* @param value 输入值
+* @param min   下限
+* @param max   上限
+* @return 限幅并取整后的值
+*/
 static uint16_t my_head_clamp_u16(const float value, const uint16_t min, const uint16_t max) {
     if (value < (float)min) return min;
     if (value > (float)max) return max;
@@ -14,6 +21,14 @@ static uint16_t my_head_clamp_u16(const float value, const uint16_t min, const u
 
 /**
  * @brief 初始化装脑袋舵机（连续旋转型：中位停，脉宽偏离中位 = 转速）
+* @param head          驱动实例
+* @param htim          定时器句柄（TIM4，1 tick = 1us，50Hz）
+* @param clock         定时器时钟频率 (Hz)
+* @param channel       PWM 通道（TIM_CHANNEL_1 / PD12）
+* @param stop_pulse    停止中位脉宽 单位：us
+* @param max_offset_us 拨轮满偏时相对中位的脉宽偏移 单位：us
+* @param dbus          遥控器数据源
+* @param task          周期任务（传 NULL 则不注册任务）
  */
 void my_head_init(MY_HEAD_DRIVES *head, TIM_HandleTypeDef *htim, const uint32_t clock,
                   const uint32_t channel, const uint16_t stop_pulse, const uint16_t max_offset_us,
@@ -38,6 +53,8 @@ void my_head_init(MY_HEAD_DRIVES *head, TIM_HandleTypeDef *htim, const uint32_t 
 
 /**
  * @brief 直接设置输出脉宽（us）
+* @param head  驱动实例
+* @param pulse 输出脉宽 单位：us
  */
 void my_head_set_pulse(MY_HEAD_DRIVES *head, const uint16_t pulse) {
     if (head == NULL || head->pwm.htim == NULL) return;
@@ -49,6 +66,11 @@ void my_head_set_pulse(MY_HEAD_DRIVES *head, const uint16_t pulse) {
     PWM_Set_Duty(&head->pwm, (float)pulse / period);
 }
 
+/**
+* @brief 读取最近一次输出脉宽
+* @param head 驱动实例
+* @return 输出脉宽 单位：us，空指针返回 0
+*/
 uint16_t my_head_get_pulse(const MY_HEAD_DRIVES *head) {
     return (head != NULL) ? head->pulse : 0U;
 }

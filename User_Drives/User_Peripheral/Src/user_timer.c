@@ -59,6 +59,7 @@ void TIMER_Set_Frequency(TIMER_DRIVES* user_timer, const uint32_t frequency) {
     uint32_t prescaler_reg = 0;
     uint32_t reload_reg = 0;
 
+    // 从小到大搜索预分频器，找到第一组使重装值不超出 16 位的 PSC/ARR
     for (prescaler_reg = 0; prescaler_reg <= 65535; prescaler_reg++) {
         reload_reg = (uint32_t)ceilf((float)user_timer->clock / (float)(frequency * (prescaler_reg + 1))) - 1;
         if (reload_reg <= 65535) {
@@ -85,6 +86,10 @@ void TIMER_Set_Frequency(TIMER_DRIVES* user_timer, const uint32_t frequency) {
 }
 
 /* 覆写中断回调函数 -----------------------------------------------------------*/
+/**
+* @brief 定时器周期溢出中断回调函数
+* @param htim 定时器硬件句柄
+*/
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim) {
     for (uint8_t timer_index = 0; timer_index < timer_num; timer_index++) {
         TIMER_DRIVES* timer = timer_drives[timer_index];

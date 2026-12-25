@@ -93,6 +93,7 @@ uint32_t RNG_GetWord(RNG_DRIVES* user_rng) {
         return 0;
     }
 
+    // xorshift 软件混洗，增强随机性
     user_rng->seed ^= user_rng->seed << 13;
     user_rng->seed ^= user_rng->seed >> 17;
     user_rng->seed ^= user_rng->seed << 5;
@@ -131,9 +132,10 @@ uint32_t RNG_GetRange(RNG_DRIVES* user_rng, const uint32_t min, const uint32_t m
     const uint32_t range = max - min + 1;
 
     if ((range & (range - 1)) == 0) {
-        return min + (RNG_GetWord(user_rng) & (range - 1));
+        return min + (RNG_GetWord(user_rng) & (range - 1));   /* 范围为 2 的幂次时可用掩码取模 */
     }
 
+    // 拒绝采样：丢弃会引入取模偏差的高位样本，保证均匀分布
     const uint32_t limit = (uint32_t)(0xFFFFFFFF / range) * range;
     uint32_t val;
     do {
@@ -149,7 +151,7 @@ uint32_t RNG_GetRange(RNG_DRIVES* user_rng, const uint32_t min, const uint32_t m
 * @return 随机数 范围是 0.0f ~ 1.0f
 */
 float RNG_GetFloat(RNG_DRIVES* user_rng) {
-    return (float)(RNG_GetWord(user_rng) >> 8) / 16777216.0f;
+    return (float)(RNG_GetWord(user_rng) >> 8) / 16777216.0f;   /* 取高 24 位除以 2^24，得到 [0.0, 1.0) 均匀分布 */
 }
 
 /**
@@ -165,6 +167,12 @@ float RNG_GetRangeFloat(RNG_DRIVES* user_rng, const float min, const float max) 
 
 /* 覆写中断回调函数 -----------------------------------------------------------*/
 
+/**
+* @brief RNG 随机数就绪中断回调函数
+* @param hrng        RNG 硬件句柄
+* @param random32bit 硬件生成的 32 位随机数
+* @note  把随机数拆成 4 字节压入缓冲池后再次使能生成，持续补充缓冲池
+*/
 void HAL_RNG_ReadyDataCallback(RNG_HandleTypeDef *hrng, const uint32_t random32bit) {
     if (g_rng == NULL)
         return;

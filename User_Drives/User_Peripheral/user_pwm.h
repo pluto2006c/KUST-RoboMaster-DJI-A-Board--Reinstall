@@ -1,5 +1,6 @@
 #ifndef USER_PWM_H
 #define USER_PWM_H
+/* 包含头文件 ----------------------------------------------------------------*/
 #include "main.h"
 #ifdef HAL_TIM_MODULE_ENABLED
 
@@ -8,8 +9,8 @@
 * @brief PWM 位数
 */
 typedef enum {
-    PWM_16BIT,
-    PWM_32BIT
+    PWM_16BIT,   /* 16 位定时器 */
+    PWM_32BIT    /* 32 位定时器 */
 } PWM_BIT_WIDTH;
 
 

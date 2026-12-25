@@ -107,6 +107,7 @@ void SysTick_Handle(void) {
 
         task->counter++;
 
+        // 达到延迟（首次）或周期阈值时触发回调
         if (task->counter >= task->delay) {
             task->callback((void *)task->arg);
 
@@ -116,7 +117,7 @@ void SysTick_Handle(void) {
                     break;
                 case Task_REPEAT:
                     task->counter = 0;
-                    task->delay = task->period;
+                    task->delay = task->period;  // 首次按 delay 触发，之后按 period 周期触发
                     break;
             }
         }

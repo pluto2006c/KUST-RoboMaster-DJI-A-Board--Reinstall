@@ -93,6 +93,7 @@ extern SysTick_Task user_my_servo_task;
 
 /* --- 摩擦轮组：3 个 M3508（CAN1 / ID 1、2、3），PID + 前馈并联控制 --- */
 #include "../../User_Algorithm/User_Controller/user_pid.h"
+#include "../../User_Algorithm/User_Controller/user_ladrc.h"
 #include "../../User_Algorithm/User_Controller/user_feedforward.h"
 #include "../../User_Algorithm/User_Controller/user_parallel.h"
 extern PID_Controller          my_pid[3];        /* 3 个摩擦轮的 PID */
@@ -120,6 +121,16 @@ extern SysTick_Task user_head_task;
 /* 底盘遥控任务（5 ms 周期）：遥控速度 -> 逆解 -> 下发轮速 -> 功率分配 */
 extern SysTick_Task chassis_rc_task;
 void Chassis_Rc_Cb(void *arg);
+
+//上台阶
+extern DM_MOTOR_DRIVES DM_motor_left;
+extern DM_MOTOR_DRIVES DM_motor_right;
+extern LADRC_Controller DM_motor_left_ladrc;
+extern LADRC_Controller DM_motor_right_ladrc;
+
+extern float DM_motor_left_angle;
+extern float DM_motor_right_angle;
+
 #endif // USER_BSP_H
 
 

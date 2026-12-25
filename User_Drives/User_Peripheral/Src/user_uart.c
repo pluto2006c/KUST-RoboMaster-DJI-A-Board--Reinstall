@@ -214,6 +214,10 @@ int32_t UART_Scanf(UART_DRIVES* user_uart, const char *format, ...) {
 
 /* 覆写中断回调函数 -----------------------------------------------------------*/
 
+/**
+* @brief UART 发送完成中断回调函数
+* @param huart UART 硬件句柄
+*/
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
     for (uint8_t uart_index = 0; uart_index < uart_num; uart_index++) {
         UART_DRIVES *uart = uart_drives[uart_index];
@@ -230,6 +234,13 @@ void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
 }
 
 
+/**
+* @brief UART 接收事件中断回调函数（空闲帧或 DMA 接收完成）
+* @param huart UART 硬件句柄
+* @param Size  本次接收到的数据长度 单位：字节
+* @note  A/B 双缓冲交替接收：DMA 立即切到另一块缓冲区继续收，
+*        本次数据转入环形缓冲区，避免 DMA 写入与读取冲突
+*/
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size) {
     for (uint8_t uart_index = 0; uart_index < uart_num; uart_index++) {
         UART_DRIVES *uart = uart_drives[uart_index];
@@ -239,7 +250,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size) {
 
         if (uart->is_buffer_a) {
             HAL_UARTEx_ReceiveToIdle_DMA(uart->huart, uart->rx_buffer_b, UART_BUFFER_SIZE);
-            __HAL_DMA_DISABLE_IT(uart->huart->hdmarx, DMA_IT_HT);
+            __HAL_DMA_DISABLE_IT(uart->huart->hdmarx, DMA_IT_HT);   /* 关闭半传输中断，避免半满误触发 */
             RingBuffer_Put(&uart->rx_ringBuffer, uart->rx_buffer_a, Size);
             uart->is_buffer_a = 0;
             uart->receive_new_data = 1;
@@ -253,6 +264,11 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size) {
     }
 }
 
+/**
+* @brief UART 错误中断回调函数
+* @param huart UART 硬件句柄
+* @note  清除溢出/噪声/帧错误等标志后重启 DMA 接收，防止串口卡死
+*/
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
     for (uint8_t uart_index = 0; uart_index < uart_num; uart_index++) {
         UART_DRIVES *uart = uart_drives[uart_index];

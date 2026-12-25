@@ -33,6 +33,7 @@
 #include "../../User_Lib/user_music.h"
 #include "../../User_Application/mecanum_chassis.h"
 #include "../../User_Algorithm/User_Controller/user_cascade.h"
+#include "../../User_Algorithm/User_Controller/user_ladrc.h"
 #include "../../User_Application/my_head.h"
 /* USER CODE END Includes */
 
@@ -216,37 +217,54 @@ int main(void)
   ARM_Set_Pulse_Limit(&user_arm, ARM_JOINT_UPPER, 500, 1700);
 
 
+
+
+
+
+  // DJI_Motor_Set_State(&my_motors[0],  8000.0f);
+  // DJI_Motor_Set_State(&my_motors[1], -8000.0f);
+  // DJI_Motor_Set_State(&my_motors[2],  8000.0f);
+
   friction_pid_init();
-
-  DJI_Motor_Init(&my_motors[0], &user_can_1, 1, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[0]);
-  DJI_Motor_Init(&my_motors[1], &user_can_1, 2, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[1]);
-  DJI_Motor_Init(&my_motors[2], &user_can_1, 3, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[2]);
-
-  DJI_Motor_Set_State(&my_motors[0],  8000.0f);
-  DJI_Motor_Set_State(&my_motors[1], -8000.0f);
-  DJI_Motor_Set_State(&my_motors[2],  8000.0f);
 
 
   /* CAN2: FL=3, RL=4, RR=1, FR=2 */
+
   PID_Init(&chassis_pid_fl, 15.0f, 0.0f, 10.0f, 8000.0f, 10000.0f); // 左前轮 FL，PID 接口
-  DJI_Motor_Init(&chassis_motor_fl, &user_can_2, 3, 0.0f,
-                 M3508_gear, Rotor_speed,
-                 (CONTROLLER_INTERFACE*)&chassis_pid_fl);
-
   PID_Init(&chassis_pid_rl, 15.0f, 0.0f, 10.0f, 8000.0f, 10000.0f); // 左后轮 RL，PID 接口
-  DJI_Motor_Init(&chassis_motor_rl, &user_can_2, 4, 0.0f,
-                 M3508_gear, Rotor_speed,
-                 (CONTROLLER_INTERFACE*)&chassis_pid_rl);
-
   PID_Init(&chassis_pid_rr, 15.0f, 0.0f, 10.0f, 8000.0f, 10000.0f); // 右后轮 RR，PID 接口
-  DJI_Motor_Init(&chassis_motor_rr, &user_can_2, 1, 0.0f,
-                 M3508_gear, Rotor_speed,
-                 (CONTROLLER_INTERFACE*)&chassis_pid_rr);
-
   PID_Init(&chassis_pid_fr, 15.0f, 0.0f, 10.0f, 8000.0f, 10000.0f); // 右前轮 FR，PID 接口
-  DJI_Motor_Init(&chassis_motor_fr, &user_can_2, 2, 0.0f,
-                 M3508_gear, Rotor_speed,
-                 (CONTROLLER_INTERFACE*)&chassis_pid_fr);
+  /* 左/右台阶轮 LADRC 外置位置环 120°/5s 硬阶跃终版参数 (2026-06 实机验证)
+     wc=80 kp=600 kd=50 b0=2.5 max_out=20000mA dt=1ms
+     b0=2.5 对应 J≈0.023kg·m² 台阶轮带载惯量不同 需按阶跃加速度重校 b0
+     max_out=20A (额定) 实测 -25° 处负载 ~8Nm 8A 限幅会饱和跟不上 */
+  LADRC_Init(&DM_motor_left_ladrc, 80.0f, 600.0f, 50.0f, 2.5f, 20000.0f, 0.001f);
+  LADRC_Init(&DM_motor_right_ladrc, 80.0f, 600.0f, 50.0f, 2.5f, 20000.0f, 0.001f);
+
+
+  DJI_Motor_Init(&my_motors[0],     &user_can_1, 1, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[0]);
+  DJI_Motor_Init(&my_motors[1],     &user_can_1, 2, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[1]);
+  DJI_Motor_Init(&my_motors[2],     &user_can_1, 3, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[2]);
+  DJI_Motor_Init(&chassis_motor_fl, &user_can_2, 3, 0.0f,M3508_gear, Rotor_speed,(CONTROLLER_INTERFACE*)&chassis_pid_fl);
+  DJI_Motor_Init(&chassis_motor_rl, &user_can_2, 4, 0.0f,M3508_gear, Rotor_speed,(CONTROLLER_INTERFACE*)&chassis_pid_rl);
+  DJI_Motor_Init(&chassis_motor_rr, &user_can_2, 1, 0.0f,M3508_gear, Rotor_speed,(CONTROLLER_INTERFACE*)&chassis_pid_rr);
+  DJI_Motor_Init(&chassis_motor_fr, &user_can_2, 2, 0.0f,M3508_gear, Rotor_speed,(CONTROLLER_INTERFACE*)&chassis_pid_fr);
+
+  /* DM 台阶轮 CAN2 ID 分配: 左 can_id=5/回报帧 0x21, 右 can_id=6/回报帧 0x22
+     控制帧(MIT)=0x005/0x006 使能序列另占 0x105/0x205/0x305 与 0x106/0x206/0x306
+     回报帧 Master ID 需与调试助手设置一致 并避开 DJI 反馈 0x201~0x204 与控制帧 0x200
+     模式 DM_Rotor_angle 外置位置环 目标单位:度 控制器输出 mA→t_ff */
+  DM_Motor_Init(&DM_motor_left,  &user_can_2, 5, 0x21, 0.0f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_left_ladrc);
+  DM_Motor_Init(&DM_motor_right, &user_can_2, 6, 0x22, 0.0f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_right_ladrc);
+
+  /* MIT 侧硬件阻尼 + 控制幅值 (12.5/45/54 为寄存器实测值 与手册默认 12.5/30/10 不同
+     需与调试助手"控制幅值"页面设置一致 否则 MIT 编解码等比例缩放出错) */
+  DM_motor_left.kd = 0.3f;
+  DM_motor_right.kd = 0.3f;
+  DM_motor_left.v_max = 45.0f;
+  DM_motor_left.t_max = 54.0f;
+  DM_motor_right.v_max = 45.0f;
+  DM_motor_right.t_max = 54.0f;
 
 
   MecanumChassis_Init(&chassis,19.0f,

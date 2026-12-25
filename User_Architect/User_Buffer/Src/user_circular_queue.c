@@ -63,8 +63,9 @@ uint16_t Circular_Queue_Get_Free_Space(const CIRCULAR_QUEUE *queue) {
 void Circular_Queue_Enqueue(CIRCULAR_QUEUE *queue, const uint8_t *packet) {
     uint8_t *dest = queue->buffer + (queue->tail * queue->packet_size);
     memcpy(dest, packet, queue->packet_size);
-    queue->tail = (queue->tail + 1) % queue->capacity;
+    queue->tail = (queue->tail + 1) % queue->capacity;  // 队尾索引回绕
 
+    // 队列满时推进队头以覆盖最旧数据，否则计数加一
     if (Circular_Queue_Is_Full(queue)) {
         queue->head = (queue->head + 1) % queue->capacity;
     } else {
@@ -84,7 +85,7 @@ uint8_t Circular_Queue_Dequeue(CIRCULAR_QUEUE *queue, uint8_t *packet) {
 
     const uint8_t *src = queue->buffer + (queue->head * queue->packet_size);
     memcpy(packet, src, queue->packet_size);
-    queue->head = (queue->head + 1) % queue->capacity;
+    queue->head = (queue->head + 1) % queue->capacity;  // 队头索引回绕
     queue->count--;
 
     return 1;
@@ -99,7 +100,7 @@ uint8_t Circular_Queue_Discard(CIRCULAR_QUEUE *queue) {
     if (Circular_Queue_Is_Empty(queue))
         return 0;
 
-    queue->head = (queue->head + 1) % queue->capacity;
+    queue->head = (queue->head + 1) % queue->capacity;  // 队头索引回绕
     queue->count--;
 
     return 1;

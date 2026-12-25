@@ -45,6 +45,9 @@ typedef struct {
     float yaw_fused;            // 融合后的航向角 (rad)
 } ChassisFilter;
 
+/**
+* @brief 麦轮底盘状态结构体
+*/
 typedef struct {
     float vx_target;            // 前后目标速度 (m/s)，向前为正
     float vy_target;            // 左右目标速度 (m/s)，向左为正

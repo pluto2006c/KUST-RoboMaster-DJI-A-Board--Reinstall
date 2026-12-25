@@ -10,15 +10,15 @@
 #include "../../User_Algorithm/User_Controller/user_controller.h"
 
 /* 宏定义 --------------------------------------------------------------------*/
-#define MOTOR_EXECUTE_PERIOD          (  2  )
+#define MOTOR_EXECUTE_PERIOD          (  2  )  /* 电机控制任务执行周期 单位：ms */
 
-#define GM6020_CURRENT_CONTROL_ID_1   (0x1FE)
-#define GM6020_CURRENT_CONTROL_ID_2   (0x2FE)
-#define GM6020_FEEDBACK_BASE_ID       (0x204)
+#define GM6020_CURRENT_CONTROL_ID_1   (0x1FE)  /* GM6020 电流控制帧 ID 1 (对应电机 1~4) */
+#define GM6020_CURRENT_CONTROL_ID_2   (0x2FE)  /* GM6020 电流控制帧 ID 2 (对应电机 5~7) */
+#define GM6020_FEEDBACK_BASE_ID       (0x204)  /* GM6020 反馈帧基准 ID (实际 ID = 基准 + 电机 ID) */
 
-#define C6x0_CURRENT_CONTROL_ID_1     (0x200)
-#define C6x0_CURRENT_CONTROL_ID_2     (0x1FF)
-#define C6x0_FEEDBACK_BASE_ID         (0x200)
+#define C6x0_CURRENT_CONTROL_ID_1     (0x200)  /* C6x0 电流控制帧 ID 1 (对应电机 1~4) */
+#define C6x0_CURRENT_CONTROL_ID_2     (0x1FF)  /* C6x0 电流控制帧 ID 2 (对应电机 5~8) */
+#define C6x0_FEEDBACK_BASE_ID         (0x200)  /* C6x0 反馈帧基准 ID (实际 ID = 基准 + 电机 ID) */
 
 // 可以看到，大疆不同型号电调的 ID 可能存在冲突。
 // 其中 C610 电调和 C620 电调的 ID 全部一致。

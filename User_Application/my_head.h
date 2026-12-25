@@ -8,6 +8,9 @@
 #include "../User_Drives/user_dji_bus.h"
 
 /* 类型定义 ------------------------------------------------------------------*/
+/**
+* @brief 装脑袋舵机驱动结构体（连续旋转型）
+*/
 typedef struct {
     PWM_DRIVES    pwm;           /* PWM 通道（TIM4_CH1 / PD12） */
     DBUS_DRIVES  *dbus;          /* 遥控器数据源 */

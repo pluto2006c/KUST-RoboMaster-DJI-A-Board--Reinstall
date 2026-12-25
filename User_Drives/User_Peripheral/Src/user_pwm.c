@@ -19,8 +19,8 @@ void PWM_Init(PWM_DRIVES *user_pwm, TIM_HandleTypeDef *htim, const uint32_t chan
     user_pwm->channel = channel;
     user_pwm->bit_width = bit_width;
     user_pwm->clock = clock;
-    user_pwm->frequency = clock / ((htim->Init.Prescaler + 1) * (__HAL_TIM_GET_AUTORELOAD(htim) + 1));
-    user_pwm->duty = (float) __HAL_TIM_GET_COMPARE(htim, channel) / (float) (htim->Init.Period + 1);
+    user_pwm->frequency = clock / ((htim->Init.Prescaler + 1) * (__HAL_TIM_GET_AUTORELOAD(htim) + 1));   /* PWM 频率 = TIM_CLK / ((PSC+1)*(ARR+1)) */
+    user_pwm->duty = (float) __HAL_TIM_GET_COMPARE(htim, channel) / (float) (htim->Init.Period + 1);   /* 由当前 CCR 反算占空比 */
 }
 
 /**
@@ -47,7 +47,7 @@ void PWM_Stop(const PWM_DRIVES* user_pwm){
 */
 uint32_t PWM_Set_Duty(PWM_DRIVES *user_pwm, const float duty){
     user_pwm->duty = duty;
-    const uint32_t compare_reg = (uint32_t)((float)(user_pwm->htim->Init.Period + 1) * duty);
+    const uint32_t compare_reg = (uint32_t)((float)(user_pwm->htim->Init.Period + 1) * duty);   /* 占空比换算：CCR = (ARR+1) * duty */
 
     __HAL_TIM_SET_COMPARE(user_pwm->htim, user_pwm->channel, compare_reg);
     return compare_reg;
@@ -67,6 +67,7 @@ uint32_t PWM_Set_Frequency(PWM_DRIVES *user_pwm, const uint32_t frequency){
 
     const uint32_t max_value = (user_pwm->bit_width == PWM_16BIT) ? 65535 : 4294967295;
 
+    // 从小到大搜索预分频器，找到第一组使重装值不超出位宽的 PSC/ARR
     for (prescaler_reg = 0; prescaler_reg <= max_value; prescaler_reg++) {
         reload_reg = (uint32_t)ceilf((float)user_pwm->clock / (float)(frequency * (prescaler_reg + 1))) - 1;
         if (reload_reg <= max_value) {
@@ -78,7 +79,7 @@ uint32_t PWM_Set_Frequency(PWM_DRIVES *user_pwm, const uint32_t frequency){
         return 0;
     }
 
-    const uint32_t compare_reg = (uint32_t)((float)(reload_reg + 1) * user_pwm->duty);
+    const uint32_t compare_reg = (uint32_t)((float)(reload_reg + 1) * user_pwm->duty);   /* 按新周期重算比较值，保持占空比不变 */
 
     const uint8_t is_running = HAL_TIM_PWM_GetState(user_pwm->htim) == HAL_TIM_STATE_BUSY;
 

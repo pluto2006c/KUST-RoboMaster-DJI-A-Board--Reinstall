@@ -217,6 +217,9 @@ void MecanumChassis_Forward_Kinematics(MecanumChassisState* chassis, MecanumChas
 
 /**
  * @brief 初始化底盘互补滤波器
+* @param filter         底盘速度估计器结构体指针
+* @param time_constant  互补滤波时间常数 单位：秒
+* @param dt             采样周期 单位：秒
  */
 void ChassisFilter_Init(ChassisFilter* filter, float time_constant, float dt) {
     CF_Init(&filter->cf, time_constant, dt);
@@ -234,6 +237,9 @@ void ChassisFilter_Init(ChassisFilter* filter, float time_constant, float dt) {
 
 /**
  * @brief 更新融合结果：陀螺仪（高频）+ 底盘正解（低频）
+* @param filter       底盘速度估计器结构体指针
+* @param chassis      麦轮底盘状态结构体指针
+* @param gyro_z_rad_s 陀螺仪 Z 轴角速度 (rad/s)
  * @note  角速度用「α×陀螺仪 + (1-α)×正解」；
  *        航向角先对两路积分，再用 CF_Update 做角度互补滤波。
  */

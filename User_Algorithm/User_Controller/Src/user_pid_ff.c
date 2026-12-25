@@ -3,6 +3,13 @@
 #include <string.h>
 
 /* 私有函数 ------------------------------------------------------------------*/
+
+/**
+* @brief 对称限幅
+* @param value  待限幅数值
+* @param limit  限幅绝对值
+* @return 限幅后的数值
+*/
 static float FF_PID_Clamp(float value, float limit) {
     if (value >  limit) return  limit;
     if (value < -limit) return -limit;

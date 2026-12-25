@@ -34,6 +34,7 @@ void FIR_Init(FIR_Filter *fir, const float *coeffs, const uint16_t order) {
 float FIR_Update(FIR_Filter *fir, const float input) {
     float output;
 
+    // 移位更新历史采样序列，最新样本放在 buffer[0]
     for (uint16_t i = 0; i < fir->order; i++)
         fir->buffer[i+1] = fir->buffer[i];
     fir->buffer[0] = input;

@@ -19,6 +19,12 @@ static float my_servo_clamp(const float value, const float min, const float max)
     return value;
 }
 
+/**
+* @brief 按当前角度刷新舵机 PWM 输出
+* @param servo 舵机驱动结构体指针
+* @note  角度裁剪到 0~180 度后线性映射到 500~2500us 脉宽，
+*        再整体对调方向（3000 - 脉宽）适配舵机安装朝向
+*/
 static void my_servo_output(MY_SERVO_DRIVES *servo) {
     const float period = (float)(servo->my_pwm.htim->Instance->ARR + 1U);
 

@@ -9,8 +9,8 @@
 #include "../../User_Architect/User_Buffer/user_ring_buffe.h"
 
 /* 宏定义 --------------------------------------------------------------------*/
-#define UART_BUFFER_SIZE      (256)
-#define TX_QUEUE_LEN          (16)
+#define UART_BUFFER_SIZE      (256)   /* DMA 接收缓冲区大小 单位：字节 */
+#define TX_QUEUE_LEN          (16)    /* 发送队列深度 */
 
 /* 类型定义 ------------------------------------------------------------------*/
 

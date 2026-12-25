@@ -8,7 +8,7 @@
 #include "../../Core/Inc/bsp_config.h"
 
 /* 扩展变量 ------------------------------------------------------------------*/
-extern uint32_t TimeFlag;
+extern uint32_t TimeFlag;  /* 时间标志，定时器溢出中断中递增 */
 
 /* 函数声明 ------------------------------------------------------------------*/
 void Delay_Init(const TIM_HandleTypeDef *htim);

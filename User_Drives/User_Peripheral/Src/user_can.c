@@ -31,7 +31,7 @@ static void CAN_QueueHandle(void) {
 
             uint32_t tx_mailbox;
             if (HAL_CAN_AddTxMessage(can->hcan, &tx_header, tx_msg.data, &tx_mailbox) == HAL_OK) {
-                Circular_Queue_Discard(&can->tx_queue);
+                Circular_Queue_Discard(&can->tx_queue);   /* 发送成功才出队，失败留待下次重试 */
             }
         }
     }
@@ -60,8 +60,8 @@ void CAN_Init(CAN_DRIVES* user_can, CAN_HandleTypeDef* hcan){
     can_filter.FilterIdHigh = 0x0000;
     can_filter.FilterIdLow = 0x0000;
     can_filter.FilterMaskIdHigh = 0x0000;
-    can_filter.FilterMaskIdLow = 0x0000;
-    can_filter.FilterBank = can_num * 14;
+    can_filter.FilterMaskIdLow = 0x0000;   /* 掩码全 0：不滤波，接收所有报文 */
+    can_filter.FilterBank = can_num * 14;  /* 滤波器组按实例分段分配，避免多路 CAN 冲突 */
     can_filter.FilterFIFOAssignment = CAN_RX_FIFO0;
     can_filter.SlaveStartFilterBank = can_num * 14;
 
@@ -109,6 +109,10 @@ void CAN_Send(CAN_DRIVES* user_can, const uint32_t id, const uint8_t *data, cons
 
 /* 覆写中断回调函数 -----------------------------------------------------------*/
 
+/**
+* @brief CAN FIFO0 接收消息挂起中断回调函数
+* @param hcan CAN 硬件句柄
+*/
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
     for (uint8_t can_index = 0 ; can_index < can_num ; can_index++) {
         CAN_DRIVES* can_drive = can_drives[can_index];

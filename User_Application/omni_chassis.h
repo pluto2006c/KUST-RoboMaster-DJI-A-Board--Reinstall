@@ -9,6 +9,9 @@
 /* 类型定义 ------------------------------------------------------------------*/
 
 
+/**
+* @brief 全向轮状态结构体
+*/
 typedef struct {
     MOTOR_INTERFACE* wheel_motor;  // 驱动轮电机
     float drive_speed_current;     // 驱动轮速度 (m/s)
@@ -16,22 +19,25 @@ typedef struct {
     int8_t reverse;                // 正转为1，反转为-1
 }OmniWheel;
 
+/**
+* @brief 全向轮底盘状态结构体
+*/
 typedef struct {
-    float vx_target;
-    float vy_target;
-    float omega_target;
-    float vx_current;
-    float vy_current;
-    float omega_current;
+    float vx_target;           /* 目标前后速度 (m/s)，向前为正 */
+    float vy_target;           /* 目标左右速度 (m/s)，向左为正 */
+    float omega_target;        /* 目标自转角速度 (rad/s) */
+    float vx_current;          /* 实际前后速度 (m/s) */
+    float vy_current;          /* 实际左右速度 (m/s) */
+    float omega_current;       /* 实际自转角速度 (rad/s) */
     float wheelbase_radius;    // 轮子到底盘中心的距离 (m)
     float wheel_radius;        // 轮子的半径 (m)
     float ratio;               // 轮电机减速比
     float total_power_limit;   // 底盘总功率上限 (W)
     float remaining_power;     // 当前剩余可分配给轮电机的功率 (W)
-    OmniWheel wheel_fl;
-    OmniWheel wheel_fr;
-    OmniWheel wheel_rl;
-    OmniWheel wheel_rr;
+    OmniWheel wheel_fl;        /* 左前全向轮 */
+    OmniWheel wheel_fr;        /* 右前全向轮 */
+    OmniWheel wheel_rl;        /* 左后全向轮 */
+    OmniWheel wheel_rr;        /* 右后全向轮 */
 }OmniWheelState;
 
 

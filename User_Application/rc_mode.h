@@ -40,6 +40,12 @@ typedef struct {
     float omega;           /* 旋转角速度 单位：圈/秒（满杆 ±660 -> ±1.5） */
 } RC_CHASSIS_COMMAND;
 
+/**
+* @brief 判断左摇杆是否回中（整体圆形死区）
+* @param dbus 遥控器驱动结构体指针
+* @return 1 摇杆在死区内，0 摇杆已偏出死区
+* @note  死区半径 40：水平与竖直合成位移小于 40 视为回中
+*/
 static inline uint8_t RC_Left_Stick_Centered(const DBUS_DRIVES *dbus) {
     const int32_t x = dbus->ch2, y = dbus->ch3;
     return x * x + y * y < 40 * 40;

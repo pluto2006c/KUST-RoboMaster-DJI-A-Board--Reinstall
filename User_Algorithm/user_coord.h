@@ -77,31 +77,38 @@ static inline float Math_WrapAngleDeg(const float deg) {
     return (-180.0f <= deg && deg <= 180.0f) ? deg : deg - 360.0f * floorf(deg * INV_360 + 0.5f);
 }
 
+// 角度转换为弧度
 static inline float Math_Deg2Rad(const float deg) {
     return deg * DEG_TO_RAD_FACTOR;
 }
 
+// 弧度转换为角度
 static inline float Math_Rad2Deg(const float rad) {
     return rad * RAD_TO_DEG_FACTOR;
 }
 
+// 倒数平方根
 static inline float FastInvSqrt(const float x) {
     return 1.0f / sqrtf(x);
 }
 
 /* 笛卡尔坐标运算*/
+// 向量点积
 static inline float DotProduct_Cartesian(const CartesianCoord_Point* p1, const CartesianCoord_Point* p2) {
     return p1->x * p2->x + p1->y * p2->y + p1->z * p2->z;
 }
 
+// 向量加法
 static inline void Add_Cartesian(const CartesianCoord_Point* p1, const CartesianCoord_Point* p2, CartesianCoord_Point* result) {
     result->x = p1->x + p2->x;      result->y = p1->y + p2->y;      result->z = p1->z + p2->z;
 }
 
+// 向量减法
 static inline void Subtract_Cartesian(const CartesianCoord_Point* p1, const CartesianCoord_Point* p2, CartesianCoord_Point* result) {
     result->x = p1->x - p2->x;      result->y = p1->y - p2->y;      result->z = p1->z - p2->z;
 }
 
+// 向量数乘
 static inline void Scale_Cartesian(const CartesianCoord_Point* point, const float scale, CartesianCoord_Point* result) {
     result->x = point->x * scale;   result->y = point->y * scale;   result->z = point->z * scale;
 }

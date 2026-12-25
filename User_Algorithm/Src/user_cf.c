@@ -15,6 +15,7 @@
 void CF_Init(CF_Filter *filter, const float time_constant, const float dt) {
     memset(filter, 0, sizeof(CF_Filter));
 
+    // 一阶低通等效系数 α = τ/(τ+dt)，越接近 1 越信任 signal1
     filter->alpha = time_constant / (time_constant + dt);
     filter->dt = dt;
     filter->initialized = 0;

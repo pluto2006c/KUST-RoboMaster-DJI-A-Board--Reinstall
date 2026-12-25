@@ -61,6 +61,7 @@ float PID_Tolerance_Calculate(void* controller, const float main_feedback, const
 
     pid->Pout = pid->kp *  pid->err[0];
 
+    // 误差超过容差 50 倍时，比例项超出部分增益降为 0.1 倍（软限幅）
     if (pid->err[0] > pid->tolerance * 50.0f) {
         pid->Pout = pid->kp * ((pid->err[0] - pid->tolerance * 50.0f) * 0.1f + pid->tolerance * 50.0f);
     }
@@ -73,6 +74,7 @@ float PID_Tolerance_Calculate(void* controller, const float main_feedback, const
 
     pid->Dout = pid->kd * (pid->err[0] - pid->err[1]);
 
+    // 误差变化量越小，微分项衰减越强，抑制测量噪声引起的抖振
     if        (fabsf(pid->err[0] - pid->err[1]) < pid->tolerance * 1) {
         pid->Dout = pid->Dout * 0.35f;
     } else if (fabsf(pid->err[0] - pid->err[1]) < pid->tolerance * 2) {

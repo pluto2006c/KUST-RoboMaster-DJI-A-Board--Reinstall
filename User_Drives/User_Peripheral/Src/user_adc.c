@@ -49,9 +49,9 @@ void ADC_RegisterCallback(ADC_DRIVES* user_adc, const ADC_Callback callback) {
 */
 float ADC_GetVoltage(const ADC_DRIVES* user_adc, const uint8_t channel_rank) {
     if (user_adc->vref_rank)
-        return (float)user_adc->adc_value[channel_rank - 1] * 1.2f / (float)user_adc->adc_value[user_adc->vref_rank - 1];
+        return (float)user_adc->adc_value[channel_rank - 1] * 1.2f / (float)user_adc->adc_value[user_adc->vref_rank - 1];   /* 以内置 Vrefint = 1.2 V 为基准按比例换算 */
     else
-        return (float)user_adc->adc_value[channel_rank - 1] * 3.3f / (float)(1 << user_adc->resolution);
+        return (float)user_adc->adc_value[channel_rank - 1] * 3.3f / (float)(1 << user_adc->resolution);   /* 满量程 3.3 V，按 2^resolution 个量化级换算 */
 }
 
 /* 覆写中断回调函数 -----------------------------------------------------------*/

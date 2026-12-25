@@ -128,3 +128,11 @@ void Chassis_Rc_Cb(void *arg) {
     MecanumChassis_Set_Motor_Target(&chassis);
     MecanumChassis_Power_Allocate(&chassis);
 }
+
+//上台阶
+DM_MOTOR_DRIVES DM_motor_left = {0};
+DM_MOTOR_DRIVES DM_motor_right = {0};
+LADRC_Controller DM_motor_left_ladrc = {0};
+LADRC_Controller DM_motor_right_ladrc = {0};
+float DM_motor_left_angle = 0;   /* 调试观察: 必须 float int 截断会让 ~0.01° 显示为 0 */
+float DM_motor_right_angle = 0;

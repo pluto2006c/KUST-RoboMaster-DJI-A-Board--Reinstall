@@ -170,6 +170,7 @@ static void TD_Calculate(TD_Controller *td, const float target, const float dt) 
 static void ESO_Calculate(ESO_Controller *eso, const float feedback, const float u, const float b0, const float dt) {
     const float e = eso->z1 - feedback;
 
+    // fal 非线性因子取 0.5 / 0.25，为 ADRC 常用配置
     const float fe = fal(e, 0.5f, eso->delta);
     const float fe1 = fal(e, 0.25f, eso->delta);
     
