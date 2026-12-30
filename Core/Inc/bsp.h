@@ -123,13 +123,31 @@ extern SysTick_Task chassis_rc_task;
 void Chassis_Rc_Cb(void *arg);
 
 //上台阶
-extern DM_MOTOR_DRIVES DM_motor_left;
-extern DM_MOTOR_DRIVES DM_motor_right;
-extern LADRC_Controller DM_motor_left_ladrc;
-extern LADRC_Controller DM_motor_right_ladrc;
+/* 台阶轮角度输出限幅（手动推全程标定行程：右 0°~-205.21°（重装后复测）、左 0°~206.51°）
+   两端各留 3° 缓冲 */
+#define DM_ANGLE_LEFT_MAX   (185.0f)   /* 左台阶轮目标角上限 deg */
+#define DM_ANGLE_LEFT_MIN   (0.0f)     /* 左台阶轮目标角下限 deg */
+#define DM_ANGLE_RIGHT_MAX  (-0.0f)    /* 右台阶轮目标角上限 deg */
+#define DM_ANGLE_RIGHT_MIN  (-185.0f)  /* 右台阶轮目标角下限 deg */
 
-extern float DM_motor_left_angle;
-extern float DM_motor_right_angle;
+/* 达妙台阶轮本体 + 外置 LADRC 位置环 */
+extern DM_MOTOR_DRIVES DM_motor_left;        /* 左台阶轮达妙电机驱动 */
+extern DM_MOTOR_DRIVES DM_motor_right;       /* 右台阶轮达妙电机驱动 */
+extern LADRC_Controller DM_motor_left_ladrc;  /* 左台阶轮外置位置环 LADRC */
+extern LADRC_Controller DM_motor_right_ladrc;  /* 右台阶轮外置位置环 LADRC */
+
+/* 反馈角探针（Get_Angle 帧，已减 angle_offset；必须 float） */
+extern float DM_motor_left_angle;   /* 左电机当前角 deg */
+extern float DM_motor_right_angle;  /* 右电机当前角 deg */
+
+/* 运动序列状态（共用时间戳，左右独立启动） */
+extern uint32_t DM_step_seq_ms;       /* 序列共用时间戳 1ms 递增 */
+extern uint8_t  DM_left_seq_inited;   /* 左序列已启动（本机 angle_inited 后置 1） */
+extern uint8_t  DM_right_seq_inited;  /* 右序列已启动（本机 angle_inited 后置 1） */
+extern float    DM_left_start;        /* 左序列起点角 deg（启动瞬间采样） */
+extern float    DM_right_start;       /* 右序列起点角 deg（启动瞬间采样） */
+extern float    DM_left_target;       /* 左序列目标角 deg（限幅后下发） */
+extern float    DM_right_target;      /* 右序列目标角 deg（限幅后下发） */
 
 #endif // USER_BSP_H
 

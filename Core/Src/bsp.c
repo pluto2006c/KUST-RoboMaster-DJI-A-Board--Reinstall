@@ -130,9 +130,21 @@ void Chassis_Rc_Cb(void *arg) {
 }
 
 //上台阶
-DM_MOTOR_DRIVES DM_motor_left = {0};
-DM_MOTOR_DRIVES DM_motor_right = {0};
-LADRC_Controller DM_motor_left_ladrc = {0};
-LADRC_Controller DM_motor_right_ladrc = {0};
-float DM_motor_left_angle = 0;   /* 调试观察: 必须 float int 截断会让 ~0.01° 显示为 0 */
-float DM_motor_right_angle = 0;
+/* 左右台阶轮达妙电机 + 外置 LADRC 位置环（CAN2 左 id=5/回报 0x21 右 id=6/回报 0x22） */
+DM_MOTOR_DRIVES DM_motor_left = {0};           /* 左台阶轮达妙电机驱动 */
+DM_MOTOR_DRIVES DM_motor_right = {0};          /* 右台阶轮达妙电机驱动 */
+LADRC_Controller DM_motor_left_ladrc = {0};   /* 左台阶轮外置位置环 LADRC 输出 mA */
+LADRC_Controller DM_motor_right_ladrc = {0};  /* 右台阶轮外置位置环 LADRC 输出 mA */
+
+/* 反馈角探针 Get_Angle 帧 已减 angle_offset 调试观察必须 float */
+float DM_motor_left_angle = 0.0f;   /* 左电机当前角 deg */
+float DM_motor_right_angle = 0.0f;  /* 右电机当前角 deg */
+
+/* 台阶轮运动序列状态 SysTick 1ms 更新 共用时间戳+左右独立启动 */
+uint32_t DM_step_seq_ms      = 0;    /* 共用时间戳 ms 任一侧就绪后自增 */
+uint8_t  DM_left_seq_inited  = 0;    /* 左序列已启动 1=已采样起点可下发 */
+uint8_t  DM_right_seq_inited = 0;    /* 右序列已启动 1=已采样起点可下发 */
+float    DM_left_start       = 0.0f; /* 左序列起点角 deg 启动瞬间采样 */
+float    DM_right_start      = 0.0f; /* 右序列起点角 deg 启动瞬间采样 */
+float    DM_left_target      = 0.0f; /* 左序列目标角 deg 限幅后下发 */
+float    DM_right_target     = 0.0f; /* 右序列目标角 deg 限幅后下发 */

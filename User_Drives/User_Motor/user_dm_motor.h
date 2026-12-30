@@ -31,11 +31,12 @@
 
 #define DM_MOTOR_EXECUTE_PERIOD         (1)    /* 控制帧发送周期 ms */
 
-/* MIT 模式默认映射范围 需与电机调试助手"控制幅值"页面的设置保持一致
-   否则控制命令会发生等比例缩放 */
+/* MIT 模式默认映射范围 + 硬件阻尼 需与电机调试助手"控制幅值"页面的设置保持一致
+   否则 MIT 编解码等比例缩放出错 (12.5/45/54 为寄存器实测值 与手册默认 12.5/30/10 不同) */
 #define DM_MOTOR_P_MAX_DEFAULT          (12.5f)  /* 位置映射范围 rad */
-#define DM_MOTOR_V_MAX_DEFAULT          (30.0f)  /* 速度映射范围 rad/s */
-#define DM_MOTOR_T_MAX_DEFAULT          (10.0f)  /* 力矩映射范围 Nm */
+#define DM_MOTOR_V_MAX_DEFAULT          (45.0f)  /* 速度映射范围 rad/s */
+#define DM_MOTOR_T_MAX_DEFAULT          (54.0f)  /* 力矩映射范围 Nm */
+#define DM_MOTOR_KD_DEFAULT             (0.3f)   /* MIT 硬件阻尼 */
 #define DM_MOTOR_KP_MAX                 (500.0f) /* Kp 上限 */
 #define DM_MOTOR_KD_MAX                 (5.0f)   /* Kd 上限 */
 
@@ -90,6 +91,7 @@ typedef struct {
     float last_pos;                    /* 上次单圈绝对位置 rad */
     volatile float angle_offset;       /* 零点偏移量 单位:度 上电零点=单圈绝对角+该偏移 */
     volatile uint8_t angle_inited;     /* 首帧反馈已建立多圈零点 */
+    volatile uint8_t target_cmd;       /* 应用层已 Set_State 下发过目标 首帧不再对齐当前角 */
     /* 参数寄存器应答 (按载荷识别 不依赖帧 ID) */
     volatile uint8_t reg_reply_valid;  /* 收到参数应答标志 */
     volatile uint8_t reg_reply_cmd;    /* 0x33=读 0x55=写 0xAA=保存 */

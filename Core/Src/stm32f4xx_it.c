@@ -23,6 +23,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "bsp.h"
+#include <math.h>
 #include "../../User_Algorithm/user_coord.h"
 #include "../../User_Algorithm/User_Controller/user_pid.h"
 
@@ -35,7 +36,6 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -197,43 +197,33 @@ void PendSV_Handler(void)
   */
 void SysTick_Handler(void)
 {
-  DM_motor_left_angle  = DM_Motor_Get_Angle(&DM_motor_left) ;
+  /* USER CODE BEGIN SysTick_IRQn 0 */
+
+  /* 台阶轮运动序列：共用时间戳 + 左右独立启动标志 */
+  /* 角度记录（观察变量必须 float） */
+  DM_motor_left_angle  = DM_Motor_Get_Angle(&DM_motor_left);
   DM_motor_right_angle = DM_Motor_Get_Angle(&DM_motor_right);
 
-  /* USER CODE BEGIN SysTick_IRQn 0 */
-  /* 台阶轮位置保持: 目标 186° (机构临界值 用户指定 停住)
-     从当前角以 1°/s 缓慢走到 186° 后保持
-     看门狗: >+380° 或 <-49° 冻结 */
-  {
-    static float tgt_r = 0.0f;
-    static uint8_t armed = 0, fault = 0;
-    const float cur_r = DM_Motor_Get_Angle(&DM_motor_right);
-    const float cur_l = DM_Motor_Get_Angle(&DM_motor_left);
+  /* 台阶轮：底盘档(sw1=中) 用 sw2 切状态
+     sw2=上 → 行进 0°（常态）；sw2=中 → 上台阶 ±185°；sw2=下留给头部，台阶轮保持行进
+     底盘 3508 仅看 sw1=中，与 sw2 无关，两种台阶状态下均可开 */
+  const uint8_t step_up = (user_dbus.sw1 == RC_SWITCH_MID && user_dbus.sw2 == RC_SWITCH_MID);
+  DM_left_target  = step_up ? DM_ANGLE_LEFT_MAX  : 0.0f;
+  DM_right_target = step_up ? DM_ANGLE_RIGHT_MIN : 0.0f;
 
-    /* 首帧反馈: 目标从当前位置起步 (防跳变) */
-    if (!armed && DM_motor_right.angle_inited) {
-      tgt_r = cur_r;
-      armed = 1;
-    }
-
-    /* 看门狗 */
-    if (!fault && (cur_r > 380.0f || cur_r < -49.0f || cur_l > 380.0f || cur_l < -49.0f)) {
-      fault = 1;
-    }
-
-    if (armed && !fault && DM_motor_right.angle_inited) {
-      /* 双向缓速走到 186° 保持 */
-      const float goal = 186.0f;
-      if (tgt_r < goal - 0.002f) {
-        tgt_r += 0.001f;
-        if (tgt_r > goal) tgt_r = goal;
-        DM_Motor_Set_State(&DM_motor_right, tgt_r);
-      } else if (tgt_r > goal + 0.002f) {
-        tgt_r -= 0.001f;
-        if (tgt_r < goal) tgt_r = goal;
-        DM_Motor_Set_State(&DM_motor_right, tgt_r);
-      }
-    }
+  if (DM_motor_left.angle_inited) {
+    if (DM_left_target > DM_ANGLE_LEFT_MAX)
+      DM_left_target = DM_ANGLE_LEFT_MAX;
+    if (DM_left_target < DM_ANGLE_LEFT_MIN)
+      DM_left_target = DM_ANGLE_LEFT_MIN;
+    DM_Motor_Set_State(&DM_motor_left, DM_left_target);
+  }
+  if (DM_motor_right.angle_inited) {
+    if (DM_right_target > DM_ANGLE_RIGHT_MAX)
+      DM_right_target = DM_ANGLE_RIGHT_MAX;
+    if (DM_right_target < DM_ANGLE_RIGHT_MIN)
+      DM_right_target = DM_ANGLE_RIGHT_MIN;
+    DM_Motor_Set_State(&DM_motor_right, DM_right_target);
   }
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();

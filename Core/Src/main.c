@@ -254,18 +254,12 @@ int main(void)
      控制帧(MIT)=0x005/0x006 使能序列另占 0x105/0x205/0x305 与 0x106/0x206/0x306
      回报帧 Master ID 需与调试助手设置一致 并避开 DJI 反馈 0x201~0x204 与控制帧 0x200
      模式 DM_Rotor_angle 外置位置环 目标单位:度 控制器输出 mA→t_ff */
-  DM_Motor_Init(&DM_motor_left,  &user_can_2, 5, 0x21, 0.0f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_left_ladrc);
-  DM_Motor_Init(&DM_motor_right, &user_can_2, 6, 0x22, 0.0f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_right_ladrc);
+  DM_Motor_Init(&DM_motor_left,  &user_can_2, 5, 0x21, 187.500f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_left_ladrc);
+  DM_Motor_Init(&DM_motor_right, &user_can_2, 6, 0x22, -39.6385f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_right_ladrc);
 
-  /* MIT 侧硬件阻尼 + 控制幅值 (12.5/45/54 为寄存器实测值 与手册默认 12.5/30/10 不同
-     需与调试助手"控制幅值"页面设置一致 否则 MIT 编解码等比例缩放出错) */
-  DM_motor_left.kd = 0.3f;
-  DM_motor_right.kd = 0.3f;
-  DM_motor_left.v_max = 45.0f;
-  DM_motor_left.t_max = 54.0f;
-  DM_motor_right.v_max = 45.0f;
-  DM_motor_right.t_max = 54.0f;
-
+  /* 上电复位：Init 后直接发目标角 */
+  DM_Motor_Set_State(&DM_motor_left,  0.0f);
+  DM_Motor_Set_State(&DM_motor_right, 0.0f);
 
   MecanumChassis_Init(&chassis,19.0f,
       3.0f, 1.5f,

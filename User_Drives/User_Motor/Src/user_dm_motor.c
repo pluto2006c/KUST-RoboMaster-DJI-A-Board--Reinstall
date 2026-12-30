@@ -201,10 +201,11 @@ void DM_Motor_Init(DM_MOTOR_DRIVES *motor, CAN_DRIVES* can, const uint8_t can_id
     motor->control_mode = mode;
     motor->controller = controller;
 
-    // MIT 映射范围默认值 需与调试助手"控制幅值"设置一致
+    // MIT 映射范围 + 硬件阻尼 默认值 需与调试助手"控制幅值"设置一致
     motor->p_max = DM_MOTOR_P_MAX_DEFAULT;
     motor->v_max = DM_MOTOR_V_MAX_DEFAULT;
     motor->t_max = DM_MOTOR_T_MAX_DEFAULT;
+    motor->kd    = DM_MOTOR_KD_DEFAULT;
 
     // 力矩常数 DM-J8009P-2EC 额定扭矩 20Nm / 额定相电流 20A = 1 Nm/A
     motor->kt = 1.0f;
@@ -234,7 +235,7 @@ void DM_Motor_Init(DM_MOTOR_DRIVES *motor, CAN_DRIVES* can, const uint8_t can_id
         SysTick_StartTask(DM_Motor_Execute_Task);
     }
 
-    // 上电默认失能 连发使能序列兜底 (仿 KOTECH) 由周期任务按 2ms 间隔推进
+    // 上电自动使能
     DM_Motor_Enable(motor);
 }
 
@@ -298,12 +299,15 @@ static void DM_Motor_Handle(void* user_can) {
             delta_angle += 2.0f * motor->p_max;
         }
         if (!motor->angle_inited) {
-            /* 上电: 多圈零点取单圈绝对角 再叠加偏移(度) */
-            motor->total_angle = motor->pos + DEG_TO_RAD(motor->angle_offset);
+            /* 上电: 多圈零点取单圈绝对角 不叠加偏移 偏移由 Get_Angle 减除 */
+            motor->total_angle = motor->pos;
             motor->angle_inited = 1;
-            /* 安全: 首帧把目标对齐当前位置 防止 target 初值 0 把电机拉向绝对零点
-               (绝对零点距上电位置任意 位置环会满力矩撞机械限位) */
-            motor->target = RAD_TO_DEG(motor->total_angle);
+            /* 安全: 未下发过目标时首帧对齐当前位置 防止 target 初值 0 把电机拉向绝对零点
+               (绝对零点距上电位置任意 位置环会满力矩撞机械限位)
+               应用层已 Set_State 的目标保留 */
+            if (!motor->target_cmd) {
+                motor->target = RAD_TO_DEG(motor->total_angle) - motor->angle_offset;
+            }
             if (motor->controller != NULL) {
                 motor->controller->Set_Target(motor->controller, motor->target);
             }
@@ -373,7 +377,7 @@ void DM_Motor_Execute(const CAN_DRIVES* can) {
                 } else {
                     t_ff = motor->t_ff;
                 }
-                const float target_rad = DEG_TO_RAD(motor->target);
+                const float target_rad = DEG_TO_RAD(motor->target + motor->angle_offset); /* target 为 Get_Angle 帧(已减 angle_offset) p_des 为编码器原始帧 须加回偏移 */
                 const float p_des = motor->pos + wrap_to_pi(target_rad - motor->pos);
                 const uint16_t p_uint  = float_to_uint(p_des,       -motor->p_max, motor->p_max, 16);
                 const uint16_t v_uint  = float_to_uint(motor->v_ff, -motor->v_max, motor->v_max, 12);
@@ -437,7 +441,7 @@ void DM_Motor_Execute(const CAN_DRIVES* can) {
             case DM_Pos_Vel: {
                 // p_des: float LE (rad)  v_des: float LE (rad/s 限速值)
                 // 位置指令按最短路径归一化到当前位置附近 避免单圈编码器回绕跳变
-                const float target_rad = DEG_TO_RAD(motor->target);
+                const float target_rad = DEG_TO_RAD(motor->target + motor->angle_offset); /* target 为 Get_Angle 帧(已减 angle_offset) p_des 为编码器原始帧 须加回偏移 */
                 const float p_des = motor->pos + wrap_to_pi(target_rad - motor->pos);
                 const float v_des = motor->v_limit;
                 memcpy(&frame[0], &p_des, 4);
@@ -453,7 +457,7 @@ void DM_Motor_Execute(const CAN_DRIVES* can) {
             }
             case DM_Force_Pos: {
                 // p_des: float LE (rad)  v_des: u16 LE ×100  i_des: u16 LE ×10000
-                const float target_rad = DEG_TO_RAD(motor->target);
+                const float target_rad = DEG_TO_RAD(motor->target + motor->angle_offset); /* target 为 Get_Angle 帧(已减 angle_offset) p_des 为编码器原始帧 须加回偏移 */
                 const float p_des = motor->pos + wrap_to_pi(target_rad - motor->pos);
                 uint16_t v_uint = (uint16_t)(motor->v_limit * 100.0f);
                 uint16_t i_uint = (uint16_t)(motor->i_limit * 10000.0f);
@@ -593,6 +597,7 @@ void DM_Motor_SaveFlash(DM_MOTOR_DRIVES *motor) {
 void DM_Motor_Set_State(void* motor, const float value) {
     DM_MOTOR_DRIVES* dm_motor = (DM_MOTOR_DRIVES*)motor;
     dm_motor->target = value;
+    dm_motor->target_cmd = 1;
     if (dm_motor->controller != NULL) {
         dm_motor->controller->Set_Target(dm_motor->controller, value);
     }
@@ -646,7 +651,7 @@ float DM_Motor_Get_Speed(void* motor) {
 */
 float DM_Motor_Get_Angle(void* motor) {
     const DM_MOTOR_DRIVES* dm_motor = (DM_MOTOR_DRIVES*)motor;
-    return RAD_TO_DEG(dm_motor->total_angle);
+    return RAD_TO_DEG(dm_motor->total_angle) - dm_motor->angle_offset;
 }
 
 /**
