@@ -254,7 +254,7 @@ int main(void)
      控制帧(MIT)=0x005/0x006 使能序列另占 0x105/0x205/0x305 与 0x106/0x206/0x306
      回报帧 Master ID 需与调试助手设置一致 并避开 DJI 反馈 0x201~0x204 与控制帧 0x200
      模式 DM_Rotor_angle 外置位置环 目标单位:度 控制器输出 mA→t_ff */
-  DM_Motor_Init(&DM_motor_left,  &user_can_2, 5, 0x21, 187.500f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_left_ladrc);
+  DM_Motor_Init(&DM_motor_left,  &user_can_2, 5, 0x21, 58.260f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_left_ladrc);
   DM_Motor_Init(&DM_motor_right, &user_can_2, 6, 0x22, -39.6385f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_right_ladrc);
 
   /* 上电复位：Init 后直接发目标角 */
