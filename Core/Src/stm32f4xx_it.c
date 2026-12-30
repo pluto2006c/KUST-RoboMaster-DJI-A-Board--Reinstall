@@ -205,7 +205,7 @@ void SysTick_Handler(void)
   DM_motor_right_angle = DM_Motor_Get_Angle(&DM_motor_right);
 
   /* 台阶轮：底盘档(sw1=中) 用 sw2 切状态
-     sw2=上 → 行进 0°（常态）；sw2=中 → 上台阶 ±185°；sw2=下留给头部，台阶轮保持行进
+     sw2=上 → 行进 0°（常态）；sw2=中 → 上台阶 ±200°；sw2=下留给头部，台阶轮保持行进
      底盘 3508 仅看 sw1=中，与 sw2 无关，两种台阶状态下均可开 */
   const uint8_t step_up = (user_dbus.sw1 == RC_SWITCH_MID && user_dbus.sw2 == RC_SWITCH_MID);
   DM_left_target  = step_up ? DM_ANGLE_LEFT_MAX  : 0.0f;

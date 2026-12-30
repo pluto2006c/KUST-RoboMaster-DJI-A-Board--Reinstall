@@ -124,11 +124,11 @@ void Chassis_Rc_Cb(void *arg);
 
 //上台阶
 /* 台阶轮角度输出限幅（手动推全程标定行程：右 0°~-205.21°（重装后复测）、左 0°~206.51°）
-   两端各留 3° 缓冲 */
-#define DM_ANGLE_LEFT_MAX   (185.0f)   /* 左台阶轮目标角上限 deg */
+   当前用 ±200° */
+#define DM_ANGLE_LEFT_MAX   (200.0f)   /* 左台阶轮目标角上限 deg */
 #define DM_ANGLE_LEFT_MIN   (0.0f)     /* 左台阶轮目标角下限 deg */
 #define DM_ANGLE_RIGHT_MAX  (-0.0f)    /* 右台阶轮目标角上限 deg */
-#define DM_ANGLE_RIGHT_MIN  (-185.0f)  /* 右台阶轮目标角下限 deg */
+#define DM_ANGLE_RIGHT_MIN  (-200.0f)  /* 右台阶轮目标角下限 deg */
 
 /* 达妙台阶轮本体 + 外置 LADRC 位置环 */
 extern DM_MOTOR_DRIVES DM_motor_left;        /* 左台阶轮达妙电机驱动 */

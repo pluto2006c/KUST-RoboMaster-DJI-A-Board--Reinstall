@@ -234,12 +234,11 @@ int main(void)
   PID_Init(&chassis_pid_rl, 15.0f, 0.0f, 10.0f, 8000.0f, 10000.0f); // 左后轮 RL，PID 接口
   PID_Init(&chassis_pid_rr, 15.0f, 0.0f, 10.0f, 8000.0f, 10000.0f); // 右后轮 RR，PID 接口
   PID_Init(&chassis_pid_fr, 15.0f, 0.0f, 10.0f, 8000.0f, 10000.0f); // 右前轮 FR，PID 接口
-  /* 左/右台阶轮 LADRC 外置位置环 120°/5s 硬阶跃终版参数 (2026-06 实机验证)
-     wc=80 kp=600 kd=50 b0=2.5 max_out=20000mA dt=1ms
-     b0=2.5 对应 J≈0.023kg·m² 台阶轮带载惯量不同 需按阶跃加速度重校 b0
-     max_out=20A (额定) 实测 -25° 处负载 ~8Nm 8A 限幅会饱和跟不上 */
-  LADRC_Init(&DM_motor_left_ladrc, 80.0f, 600.0f, 50.0f, 2.5f, 20000.0f, 0.001f);
-  LADRC_Init(&DM_motor_right_ladrc, 80.0f, 600.0f, 50.0f, 2.5f, 20000.0f, 0.001f);
+  /* 左/右台阶轮 LADRC 外置位置环（保守版：kp↓ kd↑ 压过冲）
+     wc=80 kp=400 kd=80 b0=2.5 max_out=20000mA dt=1ms
+     b0=2.5 对应 J≈0.023kg·m² 台阶轮带载惯量不同 需按阶跃加速度重校 b0 */
+  LADRC_Init(&DM_motor_left_ladrc, 80.0f, 400.0f, 80.0f, 2.5f, 20000.0f, 0.001f);
+  LADRC_Init(&DM_motor_right_ladrc, 80.0f, 400.0f, 80.0f, 2.5f, 20000.0f, 0.001f);
 
 
   DJI_Motor_Init(&my_motors[0],     &user_can_1, 1, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[0]);
