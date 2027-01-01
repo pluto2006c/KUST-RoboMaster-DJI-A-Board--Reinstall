@@ -125,15 +125,15 @@ static void friction_pid_init(void) {
         friction_feedforward_0, friction_feedforward_1, friction_feedforward_2
     };
 
-    PID_Init(&my_pid[0], 13.0f, 0.3f, 0.5f,   15000.0f, 3000.0f);
-    PID_Init(&my_pid[1], 13.0f, 0.3f, 0.015f, 15000.0f, 4000.0f);
-    PID_Init(&my_pid[2], 13.0f, 0.3f, 0.5f,   15000.0f, 4000.0f);
+    PID_Init(&friction_pid[0], 13.0f, 0.3f, 0.5f,   15000.0f, 3000.0f);
+    PID_Init(&friction_pid[1], 13.0f, 0.3f, 0.015f, 15000.0f, 4000.0f);
+    PID_Init(&friction_pid[2], 13.0f, 0.3f, 0.5f,   15000.0f, 4000.0f);
 
     for (uint8_t i = 0; i < 3; i++) {
-        Feedforward_Init(&my_ff[i], ff_cb[i], 5000.0f);
-        Parallel_Controller_Init(&my_parallel[i],
-                                 (CONTROLLER_INTERFACE*)&my_pid[i],
-                                 (CONTROLLER_INTERFACE*)&my_ff[i],
+        Feedforward_Init(&friction_ff[i], ff_cb[i], 5000.0f);
+        Parallel_Controller_Init(&friction_parallel[i],
+                                 (CONTROLLER_INTERFACE*)&friction_pid[i],
+                                 (CONTROLLER_INTERFACE*)&friction_ff[i],
                                  1.0f, 1.0f, 15000.0f);
     }
 }
@@ -230,9 +230,9 @@ int main(void)
 
 
 
-  // DJI_Motor_Set_State(&my_motors[0],  8000.0f);
-  // DJI_Motor_Set_State(&my_motors[1], -8000.0f);
-  // DJI_Motor_Set_State(&my_motors[2],  8000.0f);
+  // DJI_Motor_Set_State(&friction_motors[0],  8000.0f);
+  // DJI_Motor_Set_State(&friction_motors[1], -8000.0f);
+  // DJI_Motor_Set_State(&friction_motors[2],  8000.0f);
 
   friction_pid_init();
 
@@ -253,9 +253,9 @@ int main(void)
   RefFilter_Init(&DM_right_ref, STEP_REF_VMAX, STEP_REF_AMAX, 0.0f);
 
 
-  DJI_Motor_Init(&my_motors[0],     &user_can_1, 1, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[0]);
-  DJI_Motor_Init(&my_motors[1],     &user_can_1, 2, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[1]);
-  DJI_Motor_Init(&my_motors[2],     &user_can_1, 3, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[2]);
+  DJI_Motor_Init(&friction_motors[0],     &user_can_1, 1, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&friction_parallel[0]);
+  DJI_Motor_Init(&friction_motors[1],     &user_can_1, 2, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&friction_parallel[1]);
+  DJI_Motor_Init(&friction_motors[2],     &user_can_1, 3, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&friction_parallel[2]);
   DJI_Motor_Init(&chassis_motor_fl, &user_can_2, 3, 0.0f,M3508_gear, Rotor_speed,(CONTROLLER_INTERFACE*)&chassis_pid_fl);
   DJI_Motor_Init(&chassis_motor_rl, &user_can_2, 4, 0.0f,M3508_gear, Rotor_speed,(CONTROLLER_INTERFACE*)&chassis_pid_rl);
   DJI_Motor_Init(&chassis_motor_rr, &user_can_2, 1, 0.0f,M3508_gear, Rotor_speed,(CONTROLLER_INTERFACE*)&chassis_pid_rr);

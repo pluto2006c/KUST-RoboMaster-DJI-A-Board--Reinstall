@@ -74,10 +74,10 @@ USER_SERVO_DRIVES user_servo = {0};
 SysTick_Task user_servo_task = {0};
 
 /* --- 摩擦轮组（3 个 M3508，CAN1 / ID 1、2、3）--- */
-PID_Controller         my_pid[3]      = {0};
-Feedforward_Controller my_ff[3]       = {0};
-Parallel_Controller    my_parallel[3] = {0};
-DJI_MOTOR_DRIVES       my_motors[3]   = {0};
+PID_Controller         friction_pid[3]      = {0};
+Feedforward_Controller friction_ff[3]       = {0};
+Parallel_Controller    friction_parallel[3] = {0};
+DJI_MOTOR_DRIVES       friction_motors[3]   = {0};
 
 /* --- 麦轮底盘（CAN2：FL=3、RL=4、RR=1、FR=2）--- */
 PID_Controller      chassis_pid_fl = {0};

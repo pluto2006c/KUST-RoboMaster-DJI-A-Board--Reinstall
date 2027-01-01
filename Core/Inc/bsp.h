@@ -83,10 +83,10 @@ extern SysTick_Task user_servo_task;
 #include "../../User_Algorithm/User_Controller/user_ladrc.h"
 #include "../../User_Algorithm/User_Controller/user_feedforward.h"
 #include "../../User_Algorithm/User_Controller/user_parallel.h"
-extern PID_Controller          my_pid[3];        /* 3 个摩擦轮的 PID */
-extern Feedforward_Controller  my_ff[3];         /* 3 个摩擦轮的前馈 */
-extern Parallel_Controller     my_parallel[3];   /* PID + 前馈 并联后的控制器 */
-extern DJI_MOTOR_DRIVES        my_motors[3];     /* 3 个摩擦轮电机 */
+extern PID_Controller          friction_pid[3];        /* 3 个摩擦轮的 PID */
+extern Feedforward_Controller  friction_ff[3];         /* 3 个摩擦轮的前馈 */
+extern Parallel_Controller     friction_parallel[3];   /* PID + 前馈 并联后的控制器 */
+extern DJI_MOTOR_DRIVES        friction_motors[3];     /* 3 个摩擦轮电机 */
 
 /* --- 麦轮底盘：4 个 M3508（CAN2：FL=3、RL=4、RR=1、FR=2） --- */
 #include "../../User_Application/mecanum_chassis.h"
