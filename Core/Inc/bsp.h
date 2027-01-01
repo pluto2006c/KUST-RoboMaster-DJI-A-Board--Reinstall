@@ -125,16 +125,25 @@ void Chassis_Rc_Cb(void *arg);
 //上台阶
 /* 台阶轮角度输出限幅（手动推全程标定行程：右 0°~-205.21°（重装后复测）、左 0°~206.51°）
    当前用 ±200° */
-#define DM_ANGLE_LEFT_MAX   (200.0f)   /* 左台阶轮目标角上限 deg */
+#define DM_ANGLE_LEFT_MAX   (280.0f)   /* 左台阶轮目标角上限 deg */
 #define DM_ANGLE_LEFT_MIN   (0.0f)     /* 左台阶轮目标角下限 deg */
 #define DM_ANGLE_RIGHT_MAX  (-0.0f)    /* 右台阶轮目标角上限 deg */
-#define DM_ANGLE_RIGHT_MIN  (-200.0f)  /* 右台阶轮目标角下限 deg */
+#define DM_ANGLE_RIGHT_MIN  (-280.0f)  /* 右台阶轮目标角下限 deg */
+#define DM_ANGLE_LEFT_MID   (216.82f)  /* 左台阶轮中间位 deg（2026-12-31 实测当前位置） */
+#define DM_ANGLE_RIGHT_MID  (-216.82f) /* 右台阶轮中间位 deg（按镜像取，右零点重标后复核） */
 
 /* 达妙台阶轮本体 + 外置 LADRC 位置环 */
 extern DM_MOTOR_DRIVES DM_motor_left;        /* 左台阶轮达妙电机驱动 */
 extern DM_MOTOR_DRIVES DM_motor_right;       /* 右台阶轮达妙电机驱动 */
-extern LADRC_Controller DM_motor_left_ladrc;  /* 左台阶轮外置位置环 LADRC */
-extern LADRC_Controller DM_motor_right_ladrc;  /* 右台阶轮外置位置环 LADRC */
+#include "../../User_Algorithm/User_Controller/user_pid_ff.h"
+#include "../../User_Application/grav_ff_table.h"
+extern FF_PID_Controller DM_motor_left_ff;   /* 左台阶轮 PID+静态前馈（重力/摩擦查表） */
+extern FF_PID_Controller DM_motor_right_ff;  /* 右台阶轮 PID+静态前馈 */
+#include "../../User_Algorithm/User_Controller/user_ref_filter.h"
+extern RefFilter DM_left_ref;    /* 左台阶轮 S 形给定（临界阻尼参考滤波，防超调） */
+extern RefFilter DM_right_ref;   /* 右台阶轮 S 形给定 */
+#define STEP_REF_VMAX  (300.0f)    /* S 形给定巡航速度 deg/s */
+#define STEP_REF_AMAX  (500.0f)    /* S 形给定加减速度 deg/s^2 */
 
 /* 反馈角探针（Get_Angle 帧，已减 angle_offset；必须 float） */
 extern float DM_motor_left_angle;   /* 左电机当前角 deg */

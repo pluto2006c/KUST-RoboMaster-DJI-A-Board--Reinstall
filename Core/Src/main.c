@@ -237,8 +237,11 @@ int main(void)
   /* 左/右台阶轮 LADRC 外置位置环（保守版：kp↓ kd↑ 压过冲）
      wc=80 kp=400 kd=80 b0=2.5 max_out=20000mA dt=1ms
      b0=2.5 对应 J≈0.023kg·m² 台阶轮带载惯量不同 需按阶跃加速度重校 b0 */
-  LADRC_Init(&DM_motor_left_ladrc, 80.0f, 400.0f, 80.0f, 2.5f, 20000.0f, 0.001f);
-  LADRC_Init(&DM_motor_right_ladrc, 80.0f, 400.0f, 80.0f, 2.5f, 20000.0f, 0.001f);
+  FF_PID_Init(&DM_motor_left_ff,  400.0f, 0.0f, 500.0f, 0.0f, 0.0f, 1.0f, 20000.0f, 0.0f, 0.0f);
+  FF_PID_Init(&DM_motor_right_ff, 400.0f, 0.0f, 500.0f, 0.0f, 0.0f, 1.0f, 20000.0f, 0.0f, 0.0f);
+  /* S 形给定：阶跃目标先过梯形速度剖面（巡航降速、临近才减速、有限时间到位），防 PID 超调 */
+  RefFilter_Init(&DM_left_ref,  STEP_REF_VMAX, STEP_REF_AMAX, 0.0f);
+  RefFilter_Init(&DM_right_ref, STEP_REF_VMAX, STEP_REF_AMAX, 0.0f);
 
 
   DJI_Motor_Init(&my_motors[0],     &user_can_1, 1, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[0]);
@@ -250,11 +253,11 @@ int main(void)
   DJI_Motor_Init(&chassis_motor_fr, &user_can_2, 2, 0.0f,M3508_gear, Rotor_speed,(CONTROLLER_INTERFACE*)&chassis_pid_fr);
 
   /* DM 台阶轮 CAN2 ID 分配: 左 can_id=5/回报帧 0x21, 右 can_id=6/回报帧 0x22
-     控制帧(MIT)=0x005/0x006 使能序列另占 0x105/0x205/0x305 与 0x106/0x206/0x306
+     控制帧(MIT)=0x005/0x006 使能序列另占 0x105/0x205/0x305 与 0x106/0x206/0x306我现在想到一个控制方法，引入两参数A，B以及PID的I，再引入初始误差E及误差e,输出量表达式为A*E-B*（E-e）+I,会有啥效果，模拟一下
      回报帧 Master ID 需与调试助手设置一致 并避开 DJI 反馈 0x201~0x204 与控制帧 0x200
      模式 DM_Rotor_angle 外置位置环 目标单位:度 控制器输出 mA→t_ff */
-  DM_Motor_Init(&DM_motor_left,  &user_can_2, 5, 0x21, 58.260f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_left_ladrc);
-  DM_Motor_Init(&DM_motor_right, &user_can_2, 6, 0x22, -39.6385f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_right_ladrc);
+  DM_Motor_Init(&DM_motor_left,  &user_can_2, 5, 0x21, 62.369f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_left_ff);
+  DM_Motor_Init(&DM_motor_right, &user_can_2, 6, 0x22, -57.757f, DM_Rotor_angle, (CONTROLLER_INTERFACE*)&DM_motor_right_ff);
 
   /* 上电复位：Init 后直接发目标角 */
   DM_Motor_Set_State(&DM_motor_left,  0.0f);

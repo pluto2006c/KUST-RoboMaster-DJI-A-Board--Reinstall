@@ -203,27 +203,49 @@ void SysTick_Handler(void)
   /* 角度记录（观察变量必须 float） */
   DM_motor_left_angle  = DM_Motor_Get_Angle(&DM_motor_left);
   DM_motor_right_angle = DM_Motor_Get_Angle(&DM_motor_right);
+  /* 静态补偿：重力/摩擦前馈查表（mA）叠入外置环输出
+     ⚠️ 2026-12-31 弹簧已拆除，表含弹簧力暂不适用，前馈停用（仅注释保留）；
+        弹簧装回后取消注释即可恢复，表数据见 grav_map.csv / grav_ff_table.c
+  FF_PID_Set_FFExt(&DM_motor_left_ff,  GravFF_L(DM_motor_left_angle));
+  FF_PID_Set_FFExt(&DM_motor_right_ff, GravFF_R(DM_motor_right_angle)); */
 
   /* 台阶轮：底盘档(sw1=中) 用 sw2 切状态
      sw2=上 → 行进 0°（常态）；sw2=中 → 上台阶 ±200°；sw2=下留给头部，台阶轮保持行进
      底盘 3508 仅看 sw1=中，与 sw2 无关，两种台阶状态下均可开 */
-  const uint8_t step_up = (user_dbus.sw1 == RC_SWITCH_MID && user_dbus.sw2 == RC_SWITCH_MID);
-  DM_left_target  = step_up ? DM_ANGLE_LEFT_MAX  : 0.0f;
-  DM_right_target = step_up ? DM_ANGLE_RIGHT_MIN : 0.0f;
+  /* 台阶轮三档（sw1=中）：sw2=上 行进 0°；sw2=中 中间位；sw2=下 上台阶 MAX
+     ⚠️ 上台阶自原中档下移一键至 sw2=下，与头部拨轮控制（my_head 只在 sw2=下 响应）共用该档 */
+  float left_goal = 0.0f, right_goal = 0.0f;
+  if (user_dbus.sw1 == RC_SWITCH_MID) {
+    if (user_dbus.sw2 == RC_SWITCH_DOWN) {
+      left_goal  = DM_ANGLE_LEFT_MAX;
+      right_goal = DM_ANGLE_RIGHT_MIN;
+    } else if (user_dbus.sw2 == RC_SWITCH_MID) {
+      left_goal  = DM_ANGLE_LEFT_MID;
+      right_goal = DM_ANGLE_RIGHT_MID;
+    }
+  }
+  DM_left_target  = left_goal;
+  DM_right_target = right_goal;
+
+  /* S 形给定：阶跃终点过临界阻尼参考滤波（1ms 一拍），PID 跟平滑曲线防超调 */
+  RefFilter_Set(&DM_left_ref, DM_left_target);
+  RefFilter_Set(&DM_right_ref, DM_right_target);
+  float left_ref  = RefFilter_Update(&DM_left_ref, 0.001f);
+  float right_ref = RefFilter_Update(&DM_right_ref, 0.001f);
 
   if (DM_motor_left.angle_inited) {
-    if (DM_left_target > DM_ANGLE_LEFT_MAX)
-      DM_left_target = DM_ANGLE_LEFT_MAX;
-    if (DM_left_target < DM_ANGLE_LEFT_MIN)
-      DM_left_target = DM_ANGLE_LEFT_MIN;
-    DM_Motor_Set_State(&DM_motor_left, DM_left_target);
+    if (left_ref > DM_ANGLE_LEFT_MAX)
+      left_ref = DM_ANGLE_LEFT_MAX;
+    if (left_ref < DM_ANGLE_LEFT_MIN)
+      left_ref = DM_ANGLE_LEFT_MIN;
+    DM_Motor_Set_State(&DM_motor_left, left_ref);
   }
   if (DM_motor_right.angle_inited) {
-    if (DM_right_target > DM_ANGLE_RIGHT_MAX)
-      DM_right_target = DM_ANGLE_RIGHT_MAX;
-    if (DM_right_target < DM_ANGLE_RIGHT_MIN)
-      DM_right_target = DM_ANGLE_RIGHT_MIN;
-    DM_Motor_Set_State(&DM_motor_right, DM_right_target);
+    if (right_ref > DM_ANGLE_RIGHT_MAX)
+      right_ref = DM_ANGLE_RIGHT_MAX;
+    if (right_ref < DM_ANGLE_RIGHT_MIN)
+      right_ref = DM_ANGLE_RIGHT_MIN;
+    DM_Motor_Set_State(&DM_motor_right, right_ref);
   }
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();
