@@ -34,7 +34,7 @@
 #include "../../User_Application/mecanum_chassis.h"
 #include "../../User_Algorithm/User_Controller/user_cascade.h"
 #include "../../User_Algorithm/User_Controller/user_ladrc.h"
-#include "../../User_Application/my_head.h"
+#include "../../User_Application/user_head.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -207,14 +207,23 @@ int main(void)
 
   DBUS_Init(&user_dbus, &huart1);
 
-  my_servo_init(&user_my_servo, &htim4, TIM4_CLK, TIM_CHANNEL_2, 500, 180.0f, &user_my_servo_task, &user_dbus);
+  // TIM4_CH2 发射舵机，反向安装，100 ms 更新一次。
+  user_servo_init(&user_servo, &htim4, TIM4_CLK, TIM_CHANNEL_2,
+                  500, 2500, 0.0f, 180.0f, 0.0f, 180.0f, -1, &user_dbus);
+  SysTick_InitTask(&user_servo_task, &user_servo, 0, 100, Task_REPEAT, user_servo_task_cb);
+  SysTick_StartTask(&user_servo_task);
 
   RC_Mode_Init(&user_rc_mode, &user_dbus, &user_rc_mode_task);
 
-  ARM_Init(&user_arm, &htim4, TIM4_CLK, &user_dbus, &user_rc_mode, &user_arm_task, TIM_CHANNEL_3, TIM_CHANNEL_4);
-  ARM_Set_Mode(&user_arm, ARM_JOINT_LOWER, ARM_MODE_POSITION);
-  ARM_Set_Mode(&user_arm, ARM_JOINT_UPPER, ARM_MODE_POSITION);
-  ARM_Set_Pulse_Limit(&user_arm, ARM_JOINT_UPPER, 500, 1700);
+  static USER_SERVO_DRIVES lower_arm, upper_arm;
+  user_servo_init(&lower_arm, &htim4, TIM4_CLK, TIM_CHANNEL_3,
+                  500, 2500, 0.0f, 360.0f, 180.0f, 180.0f, 1, &user_dbus);
+  // 上臂沿用 500~1700 us 行程，按原 2000 us / 360° 比例折算为 216°。
+  user_servo_init(&upper_arm, &htim4, TIM4_CLK, TIM_CHANNEL_4,
+                  500, 1700, 0.0f, 216.0f, 180.0f, 180.0f, 1, &user_dbus);
+  ARM_Servo_Init(&lower_arm, USER_ARM_RC_CH3, 1, &user_dbus, &user_rc_mode);
+  ARM_Servo_Init(&upper_arm, USER_ARM_RC_CH1, 1, &user_dbus, &user_rc_mode);
+
 
 
 
@@ -272,7 +281,7 @@ int main(void)
       1, 1, -1, -1);  // FL=3(反), RL=4(正), RR=1(反), FR=2(反)
 
 
-  my_head_init(&user_head, &htim4, TIM4_CLK, TIM_CHANNEL_1,
+  user_head_init(&user_head, &htim4, TIM4_CLK, TIM_CHANNEL_1,
                1500, 500, &user_dbus, &user_head_task);
   /* USER CODE END 2 */
 
