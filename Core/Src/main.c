@@ -33,7 +33,7 @@
 #include "../../User_Lib/user_music.h"
 #include "../../User_Application/mecanum_chassis.h"
 #include "../../User_Algorithm/User_Controller/user_cascade.h"
-#include "../../User_Application/my_head.h"
+#include "../../User_Application/user_head.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -74,6 +74,8 @@ DMA_HandleTypeDef hdma_usart6_tx;
 
 /* USER CODE BEGIN PV */
 
+static USER_SERVO_DRIVES arm_lower_servo = {0};
+static USER_SERVO_DRIVES arm_upper_servo = {0};
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -124,15 +126,15 @@ static void friction_pid_init(void) {
         friction_feedforward_0, friction_feedforward_1, friction_feedforward_2
     };
 
-    PID_Init(&my_pid[0], 13.0f, 0.3f, 0.5f,   15000.0f, 3000.0f);
-    PID_Init(&my_pid[1], 13.0f, 0.3f, 0.015f, 15000.0f, 4000.0f);
-    PID_Init(&my_pid[2], 13.0f, 0.3f, 0.5f,   15000.0f, 4000.0f);
+    PID_Init(&user_pid[0], 13.0f, 0.3f, 0.5f,   15000.0f, 3000.0f);
+    PID_Init(&user_pid[1], 13.0f, 0.3f, 0.015f, 15000.0f, 4000.0f);
+    PID_Init(&user_pid[2], 13.0f, 0.3f, 0.5f,   15000.0f, 4000.0f);
 
     for (uint8_t i = 0; i < 3; i++) {
-        Feedforward_Init(&my_ff[i], ff_cb[i], 5000.0f);
-        Parallel_Controller_Init(&my_parallel[i],
-                                 (CONTROLLER_INTERFACE*)&my_pid[i],
-                                 (CONTROLLER_INTERFACE*)&my_ff[i],
+        Feedforward_Init(&user_ff[i], ff_cb[i], 5000.0f);
+        Parallel_Controller_Init(&user_parallel[i],
+                                 (CONTROLLER_INTERFACE*)&user_pid[i],
+                                 (CONTROLLER_INTERFACE*)&user_ff[i],
                                  1.0f, 1.0f, 15000.0f);
     }
 }
@@ -206,28 +208,45 @@ int main(void)
 
   DBUS_Init(&user_dbus, &huart1);
 
-  my_servo_init(&user_my_servo, &htim4, TIM4_CLK, TIM_CHANNEL_2, 500, 180.0f, &user_my_servo_task, &user_dbus);
+  user_servo_init(&user_servo, &htim4, TIM4_CLK, TIM_CHANNEL_2,
+                  500, 2500,
+                  0.0f, 180.0f,
+                  0.0f, 180.0f,
+                  -1,
+                  &user_dbus);
+  SysTick_InitTask(&user_servo_task, &user_servo, 0, 100, Task_REPEAT, user_servo_task_cb);
+  SysTick_StartTask(&user_servo_task);
 
   RC_Mode_Init(&user_rc_mode, &user_dbus, &user_rc_mode_task);
 
-  ARM_Init(&user_arm, &htim4, TIM4_CLK, &user_dbus, &user_rc_mode, &user_arm_task, TIM_CHANNEL_3, TIM_CHANNEL_4);
-  ARM_Set_Mode(&user_arm, ARM_JOINT_LOWER, ARM_MODE_POSITION);
-  ARM_Set_Mode(&user_arm, ARM_JOINT_UPPER, ARM_MODE_POSITION);
-  ARM_Set_Pulse_Limit(&user_arm, ARM_JOINT_UPPER, 500, 1700);
+  user_servo_init(&arm_lower_servo, &htim4, TIM4_CLK, TIM_CHANNEL_3,
+                  500, 2500,
+                  0.0f, 360.0f,
+                  180.0f, 180.0f,
+                  1,
+                  &user_dbus);
+  user_servo_init(&arm_upper_servo, &htim4, TIM4_CLK, TIM_CHANNEL_4,
+                  500, 2500,
+                  0.0f, 180.0f,
+                  90.0f, 90.0f,
+                  1,
+                  &user_dbus);
+
+  ARM_Servo_Init(&arm_lower_servo, ARM_RC_CH3, 1, &user_dbus, &user_rc_mode);
+  ARM_Servo_Init(&arm_upper_servo, ARM_RC_CH1, 1, &user_dbus, &user_rc_mode);
+
+
 
 
   friction_pid_init();
 
-  DJI_Motor_Init(&my_motors[0], &user_can_1, 1, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[0]);
-  DJI_Motor_Init(&my_motors[1], &user_can_1, 2, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[1]);
-  DJI_Motor_Init(&my_motors[2], &user_can_1, 3, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&my_parallel[2]);
-
-  DJI_Motor_Set_State(&my_motors[0],  8000.0f);
-  DJI_Motor_Set_State(&my_motors[1], -8000.0f);
-  DJI_Motor_Set_State(&my_motors[2],  8000.0f);
-
-
-  /* CAN2: FL=3, RL=4, RR=1, FR=2 */
+  
+  DJI_Motor_Init(&user_motors[0], &user_can_1, 1, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&user_parallel[0]);
+  DJI_Motor_Init(&user_motors[1], &user_can_1, 2, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&user_parallel[1]);
+  DJI_Motor_Init(&user_motors[2], &user_can_1, 3, 0.0f, M3508_direct, Rotor_speed, (CONTROLLER_INTERFACE*)&user_parallel[2]);
+  // DJI_Motor_Set_State(&user_motors[0],  8000.0f);
+  // DJI_Motor_Set_State(&user_motors[1], -8000.0f);
+  // DJI_Motor_Set_State(&user_motors[2],  8000.0f);
   PID_Init(&chassis_pid_fl, 15.0f, 0.0f, 10.0f, 8000.0f, 10000.0f); // 左前轮 FL，PID 接口
   DJI_Motor_Init(&chassis_motor_fl, &user_can_2, 3, 0.0f,
                  M3508_gear, Rotor_speed,
@@ -258,8 +277,9 @@ int main(void)
       1, 1, -1, -1);  // FL=3(反), RL=4(正), RR=1(反), FR=2(反)
 
 
-  my_head_init(&user_head, &htim4, TIM4_CLK, TIM_CHANNEL_1,
+  user_head_init(&user_head, &htim4, TIM4_CLK, TIM_CHANNEL_1,
                1500, 500, &user_dbus, &user_head_task);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */

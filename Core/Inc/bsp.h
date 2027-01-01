@@ -42,15 +42,6 @@ void user_can_2_callback(void * user_can);
 #include "../../User_Drives/User_Basic/user_buzzer.h"
 extern BUZZER_DRIVES user_buzzer_1;
 
-// 舵机（发射机构推弹用，YM-3220，500~2500us 对应 0~180 度）
-#include "../../User_Drives/User_Peripheral/user_servo.h"
-extern SERVO_DRIVES user_launcher_servo;
-
-// 发射机构（推弹舵机状态机）
-#include "../../User_Application/launcher.h"
-extern LAUNCHER_DRIVE user_launcher;
-extern SysTick_Task user_launcher_task;
-
 // 启动音乐
 #include "../../User_Application/user_startup_music.h"
 extern STARTUP_MUSIC_DRIVES user_startup_music;
@@ -67,9 +58,6 @@ extern DJI_MOTOR_DRIVES user_bottom_motor;
 extern DJI_MOTOR_DRIVES user_left_motor;
 extern DJI_MOTOR_DRIVES user_right_motor;
 
-// 达妙电机
-#include "../../User_Drives/User_Motor/user_dm_motor.h"
-
 
 
 
@@ -82,23 +70,20 @@ extern DBUS_DRIVES user_dbus;
 extern RC_MODE_DRIVE user_rc_mode;
 extern SysTick_Task user_rc_mode_task;
 
-// 机械臂
-#include "../../User_Application/ARM.h"
-extern ARM_DRIVE user_arm;
-extern SysTick_Task user_arm_task;
-
-#include "../../User_Application/my_servo.h"
-extern MY_SERVO_DRIVES user_my_servo;
-extern SysTick_Task user_my_servo_task;
+// 机械臂与舵机
+#include "../../User_Application/user_arm.h"
+#include "../../User_Application/user_servo.h"
+extern USER_SERVO_DRIVES user_servo;
+extern SysTick_Task user_servo_task;
 
 /* --- 摩擦轮组：3 个 M3508（CAN1 / ID 1、2、3），PID + 前馈并联控制 --- */
 #include "../../User_Algorithm/User_Controller/user_pid.h"
 #include "../../User_Algorithm/User_Controller/user_feedforward.h"
 #include "../../User_Algorithm/User_Controller/user_parallel.h"
-extern PID_Controller          my_pid[3];        /* 3 个摩擦轮的 PID */
-extern Feedforward_Controller  my_ff[3];         /* 3 个摩擦轮的前馈 */
-extern Parallel_Controller     my_parallel[3];   /* PID + 前馈 并联后的控制器 */
-extern DJI_MOTOR_DRIVES        my_motors[3];     /* 3 个摩擦轮电机 */
+extern PID_Controller          user_pid[3];        /* 3 个摩擦轮的 PID */
+extern Feedforward_Controller  user_ff[3];         /* 3 个摩擦轮的前馈 */
+extern Parallel_Controller     user_parallel[3];   /* PID + 前馈 并联后的控制器 */
+extern DJI_MOTOR_DRIVES        user_motors[3];     /* 3 个摩擦轮电机 */
 
 /* --- 麦轮底盘：4 个 M3508（CAN2：FL=3、RL=4、RR=1、FR=2） --- */
 #include "../../User_Application/mecanum_chassis.h"
@@ -113,8 +98,8 @@ extern DJI_MOTOR_DRIVES     chassis_motor_fr;
 extern MecanumChassisState  chassis;            /* 麦轮底盘状态（逆解/正解/功率分配共用） */
 
 /* --- 装脑袋 / 头部舵机（TIM4_CH1 / PD12，连续旋转型，拨轮控制）--- */
-#include "../../User_Application/my_head.h"
-extern MY_HEAD_DRIVES user_head;
+#include "../../User_Application/user_head.h"
+extern USER_HEAD_DRIVES user_head;
 extern SysTick_Task user_head_task;
 
 /* 底盘遥控任务（5 ms 周期）：遥控速度 -> 逆解 -> 下发轮速 -> 功率分配 */

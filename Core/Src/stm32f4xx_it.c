@@ -198,26 +198,26 @@ void PendSV_Handler(void)
 void SysTick_Handler(void)
 {
   /* USER CODE BEGIN SysTick_IRQn 0 */
-  /* 舵机控制已交给 SysTick 任务 my_servo_task（周期 1000ms）。
+  /* 应用层舵机控制已交给 SysTick 任务 user_servo_task_cb（周期 1000ms）。
      下面两段会把它彻底打乱，所以停用：
 
-     1) my_servo_set_state(&user_my_servo, state) 每 50ms 把状态强制写回全局 state，
+     1) user_servo_set_state(&user_servo, state) 每 50ms 把状态强制写回全局 state，
         而 state 全工程只在 bsp.c 里初始化为 IDLE、没有任何地方更新过它，
         于是状态机每 50ms 被打回 IDLE，永远走不出第一步。
 
-     2) servo_set_target_auto(&user_my_servo, 0.0f) 传的 dt = 0，
+     2) servo_set_target_auto(&user_servo, 0.0f) 传的 dt = 0，
         步长 = speed_limit * dt / 1000 恒为 0，即使状态对了也不会动。
         （原来这里能编译通过，但一帧都走不动）
 
      需要按键/遥控触发一次转动时，在按键回调里调用：
-         servo_set_target_manual(&user_my_servo, 170.0f);
+         servo_set_target_manual(&user_servo, 170.0f);
      不要再在 1ms 中断里做 %50 / %500 判断 —— 和 SysTick 任务同时推进会变成双倍速。 */
   // if (HAL_GetTick()%50 == 0) {
-  //   my_servo_set_state(&user_my_servo, state);
+  //   user_servo_set_state(&user_servo, state);
   // }
   // if (HAL_GetTick()%500 == 0) {
-  //    servo_set_target_auto(&user_my_servo, 0.0f);
-  //   //servo_set_target_manual(&user_my_servo, 170.0f);
+  //    servo_set_target_auto(&user_servo, 0.0f);
+  //   //servo_set_target_manual(&user_servo, 170.0f);
   // }
 
   /* USER CODE END SysTick_IRQn 0 */
