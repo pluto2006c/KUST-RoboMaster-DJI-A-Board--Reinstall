@@ -382,7 +382,11 @@ void user_servo_task_cb(void *arg) {
             /* 右拨杆 2 档（下）：直接回到 0° */
             servo->manual_elapsed_ms = 0;
             servo->auto_elapsed_ms = 0;
-            user_servo_set_angle(servo, servo->angle_min);
+            /* 回零只改变当前位置，保留初始化时的步进上限。 */
+            servo->current_angle = servo->angle_min;
+            servo->servo_state = USER_SERVO_IDLE;
+            servo->wait_ms = 0;
+            user_servo_output(servo);
             break;
 
         case RC_SWITCH_MID:

@@ -44,13 +44,6 @@ void user_can_2_callback(void * user_can) {
 // 蜂鸣器
 BUZZER_DRIVES user_buzzer_1 = {0};
 
-// 舵机（发射机构推弹）
-SERVO_DRIVES user_launcher_servo = {0};
-
-// 发射机构
-LAUNCHER_DRIVE user_launcher = {0};
-SysTick_Task user_launcher_task = {0};
-
 // 启动音乐
 STARTUP_MUSIC_DRIVES user_startup_music = {0};
 SysTick_Task user_startup_music_task = {0};
@@ -77,15 +70,8 @@ DBUS_DRIVES user_dbus ={0};
 RC_MODE_DRIVE user_rc_mode = {0};
 SysTick_Task user_rc_mode_task = {0};
 
-// 机械臂
-ARM_DRIVE user_arm = {0};
-SysTick_Task user_arm_task = {0};
-
-
-
-//舵机
-MY_SERVO_DRIVES user_my_servo = {0};
-SysTick_Task user_my_servo_task = {0};
+USER_SERVO_DRIVES user_servo = {0};
+SysTick_Task user_servo_task = {0};
 
 /* --- 摩擦轮组（3 个 M3508，CAN1 / ID 1、2、3）--- */
 PID_Controller         my_pid[3]      = {0};
@@ -105,7 +91,7 @@ DJI_MOTOR_DRIVES    chassis_motor_fr = {0};
 MecanumChassisState chassis = {0};
 
 /* 装脑袋 / 头部舵机（TIM4_CH1 / PD12，连续旋转型） */
-MY_HEAD_DRIVES user_head = {0};
+USER_HEAD_DRIVES user_head = {0};
 SysTick_Task user_head_task = {0};
 
 /* 底盘遥控任务（5 ms 周期，main.c 里 SysTick_InitTask 注册） */
